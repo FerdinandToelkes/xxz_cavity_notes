@@ -1,0 +1,103 @@
+\documentclass[../../main.tex]{subfiles}
+\begin{document}
+
+\begin{center}
+  \large\bfseries Peierls phase without explicit photon number cutoff
+\end{center}
+
+
+The energy is a central quantity that is needed to optimize the underlying variational state. It is given as
+\[
+  \langle H\rangle = \sum_x p(x) E_L(x)
+\]
+with 
+\begin{align*}
+  E_L(x) = \sum_{x'}\mel{x}{H}{x'}\frac{\psi(x')}{\psi(x)}, 
+  \qquad p(x) = \frac{|\psi(x)|^2}{\sum_{x'}|\psi(x')|^2}.  
+\end{align*}
+
+The sum $\sum_{x'}$ only goes over elements $x':\ \mel{x}{H}{x'}\neq 0$, the so called ``connected elements''. Let's look at what these are for the Peierls phase of a single cavity mode, i.e. $H=e^{ig(a+a^\dagger)}$. We begin by rewriting using the Baker-Campbell-Hausdorff formula $e^{A+B}=e^A e^B e^{-\frac12[A,B]}$ with $[A,[A,B]]=0$.
+In our case, $A=ig a^\dagger$ and $ B=ig a,$ with $[a,a^\dagger]=1$ such that $[A,B]=(ig)^2[a^\dagger,a]=g^2$ and thus
+\begin{align*}
+  e^{ig(a+a^\dagger)} 
+  = e^{-g^2/2}e^{ig a^\dagger}e^{ig a} 
+  = e^{-g^2/2}e^{ig a} e^{ig a^\dagger} \quad \text{for } g \in \mathbb{R}
+\end{align*}
+
+For bosonic operators, we have $a\ket{m}\equiv\sqrt{m}\ket{m-1}$ for $m>0$ and $a\ket{0}=0$ such that
+\begin{align*}
+  a^k\ket{m}
+    &=\begin{cases}
+      \displaystyle\sqrt{\frac{m!}{(m-k)!}}\ket{m-k},&0\leq k\leq m,\\[4pt]
+      0,&k>m,
+    \end{cases}.
+\end{align*}
+Therefore,
+\begin{align*}
+  e^{ig a}\ket{m}
+    &=\sum_{k=0}^{\infty}\frac{(ig)^k}{k!}a^k\ket{m}\\
+    &=\sum_{k=0}^{m}\frac{(ig)^k}{k!}
+      \sqrt{\frac{m!}{(m-k)!}}\ket{m-k}\\
+    &\overset{r=m-k}{=}
+      \sqrt{m!}\sum_{r=0}^{m}
+      \frac{(ig)^{m-r}}{(m-r)!\sqrt{r!}}\ket{r}
+\end{align*}
+and hence
+\begin{align*}
+  \bra{m'}e^{ig a^\dagger}
+    &=\bigl(e^{-ig a}\ket{m'}\bigr)^\dagger\\
+    &=\sqrt{m'!}\sum_{s=0}^{m'}
+      \frac{(ig)^{m'-s}}{(m'-s)!\sqrt{s!}}\bra{s}.
+\end{align*}
+An arbitrary matrix element is thus given as
+\begin{align*}
+  \mel{m'}{e^{ig(a+a^\dagger)}}{m}
+    &=e^{-g^2/2}\mel{m'}{e^{ig a^\dagger}e^{ig a}}{m}\\
+    &=e^{-g^2/2}\sqrt{m!m'!}
+      \sum_{s=0}^{m'}\sum_{r=0}^{m}
+      \frac{(ig)^{m'-s+m-r}\delta_{sr}}
+      {(m'-s)!(m-r)!\sqrt{s!r!}}\\
+    &=e^{-g^2/2}\sqrt{m!m'!}
+      \sum_{r=0}^{\min(m,m')}
+      \frac{(ig)^{m+m'-2r}}
+      {r!(m-r)!(m'-r)!}.
+\end{align*}
+Let's assume that $m'\geq m$ and set $d= m'-m\geq0$ as well as $k=m-r$. This yields
+\begin{align*}
+  \mel{m'}{e^{ig(a+a^\dagger)}}{m}
+    &=e^{-g^2/2}\sqrt{m!m'!}
+      \sum_{k=0}^{m}
+      \frac{(ig)^{d+2k}}{(m-k)!(d+k)!k!}\\
+    &=e^{-g^2/2}(ig)^d\sqrt{m!m'!}
+      \sum_{k=0}^{m}
+      \frac{(-g^2)^k}{(m-k)!(d+k)!k!}.
+\end{align*}
+One can recognize the generalized Laguerre polynomials
+\begin{align*}
+  L_m^{(d)}(z)
+    &=\sum_{k=0}^{m}
+      \frac{(m+d)!}{(m-k)!(d+k)!k!}(-z)^k,\\
+  \Rightarrow \frac{L_m^{(d)}(g^2)}{m'!}
+    &= \sum_{k=0}^{m}\frac{(-g^2)^k}{(m-k)!(d+k)!k!},
+\end{align*}
+since $m+d = m'$ and therefore
+\[
+  \mel{m'}{e^{ig(a+a^\dagger)}}{m}
+    =e^{-g^2/2}(ig)^{m'-m}\sqrt{\frac{m!}{m'!}}
+      L_m^{(m'-m)}(g^2)
+    \qquad(m'\geq m).
+\]
+The representation of $a + a^\dagger$ in the occupation number basis is a real, symmetric matrix and $z^T = z$ for any $z \in \mathbb C$. This results in
+\begin{equation*}
+  \mel{m'}{e^{ig(a+a^\dagger)}}{m} = \mel{m'}{e^{ig(a+a^\dagger)}}{m}^T = \mel{m}{e^{ig(a+a^\dagger)}}{m'},
+\end{equation*}
+i.e. the matrix element for arbitrary $m, m'$ is given as
+\[
+  \boxed{
+    \mel{m'}{e^{ig(a+a^\dagger)}}{m}
+      =e^{-g^2/2}\sqrt{\frac{\min(m,m')!}{\max(m,m')!}}
+        (ig)^{|m-m'|}L_{\min(m,m')}^{|m-m'|}(g^2)
+  }
+\]
+
+\end{document}

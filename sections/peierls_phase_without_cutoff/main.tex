@@ -7,22 +7,26 @@
 
 
 The energy is a central quantity that is needed to optimize the underlying variational state. It is given as
-\[
+\begin{equation}
   \langle H\rangle = \sum_x p(x) E_L(x)
-\]
+\end{equation}
 with 
-\begin{align*}
+\begin{align}
   E_L(x) = \sum_{x'}\mel{x}{H}{x'}\frac{\psi(x')}{\psi(x)}, 
-  \qquad p(x) = \frac{|\psi(x)|^2}{\sum_{x'}|\psi(x')|^2}.  
-\end{align*}
+  \qquad p(x) = \frac{|\psi(x)|^2}{\sum_{x'}|\psi(x')|^2}.  \label{eq:peierls_no_cutoff_vmc_local_energy}
+\end{align}
 
-The sum $\sum_{x'}$ only goes over elements $x':\ \mel{x}{H}{x'}\neq 0$, the so called ``connected elements''. Let's look at what these are for the Peierls phase of a single cavity mode, i.e. $H=e^{ig(a+a^\dagger)}$. We begin by rewriting using the Baker-Campbell-Hausdorff formula $e^{A+B}=e^A e^B e^{-\frac12[A,B]}$ with $[A,[A,B]]=0$.
+The sum $\sum_{x'}$ only goes over elements $x':\ \mel{x}{H}{x'}\neq 0$, the so called ``connected elements''. Let's look at what these are for the Peierls phase of a single cavity mode, i.e. $H=e^{ig(a+a^\dagger)}$. The Peierls phase is one example of a displacement operator $D(\alpha) = \exp(\alpha a^\dagger - \alpha^*a)$ with $\alpha = ig$ and there have been already others who determined its matrix elements in the occupation basis. One prominent example where the derivation of the matrix elements can be found is \emph{Ordered Expansions in Boson Amplitude Operators} in apendix B by Cahill and Glauber. The following was thus only done as an exercise.
+
+
+We begin by rewriting using the Baker-Campbell-Hausdorff formula $e^{A+B}=e^A e^B e^{-\frac12[A,B]}$ with $[A,[A,B]]=0$.
 In our case, $A=ig a^\dagger$ and $ B=ig a,$ with $[a,a^\dagger]=1$ such that $[A,B]=(ig)^2[a^\dagger,a]=g^2$ and thus
 \begin{align*}
   e^{ig(a+a^\dagger)} 
   = e^{-g^2/2}e^{ig a^\dagger}e^{ig a} 
-  = e^{-g^2/2}e^{ig a} e^{ig a^\dagger} \quad \text{for } g \in \mathbb{R}
+  = e^{g^2/2}e^{ig a} e^{ig a^\dagger} 
 \end{align*}
+for $g \in \mathbb R$ (see (2.13-15) from Cahill and Glauber).
 
 For bosonic operators, we have $a\ket{m}\equiv\sqrt{m}\ket{m-1}$ for $m>0$ and $a\ket{0}=0$ such that
 \begin{align*}
@@ -72,7 +76,7 @@ Let's assume that $m'\geq m$ and set $d= m'-m\geq0$ as well as $k=m-r$. This yie
       \sum_{k=0}^{m}
       \frac{(-g^2)^k}{(m-k)!(d+k)!k!}.
 \end{align*}
-One can recognize the generalized Laguerre polynomials
+One can recognize the associated Laguerre polynomials
 \begin{align*}
   L_m^{(d)}(z)
     &=\sum_{k=0}^{m}
@@ -87,17 +91,83 @@ since $m+d = m'$ and therefore
       L_m^{(m'-m)}(g^2)
     \qquad(m'\geq m).
 \]
-The representation of $a + a^\dagger$ in the occupation number basis is a real, symmetric matrix and $z^T = z$ for any $z \in \mathbb C$. This results in
-\begin{equation*}
-  \mel{m'}{e^{ig(a+a^\dagger)}}{m} = \mel{m'}{e^{ig(a+a^\dagger)}}{m}^T = \mel{m}{e^{ig(a+a^\dagger)}}{m'},
-\end{equation*}
-i.e. the matrix element for arbitrary $m, m'$ is given as
+Assuming $m'< m$ simply leads to 
 \[
-  \boxed{
-    \mel{m'}{e^{ig(a+a^\dagger)}}{m}
-      =e^{-g^2/2}\sqrt{\frac{\min(m,m')!}{\max(m,m')!}}
-        (ig)^{|m-m'|}L_{\min(m,m')}^{|m-m'|}(g^2)
-  }
+  \mel{m'}{e^{ig(a+a^\dagger)}}{m}
+    =e^{-g^2/2}(ig)^{m-m'}\sqrt{\frac{m'!}{m!}}
+      L_{m'}^{(m-m')}(g^2)
 \]
+and therefore for arbitrary $m, m'$ we can write (exchanging $m' \leftrightarrow m$ to match with VMC formula),
+\begin{align}
+  \mel{m}{e^{ig(a+a^\dagger)}}{m'}
+    &=e^{-g^2/2}\sqrt{\frac{\min(m,m')!}{\max(m,m')!}}
+      (ig)^{|m-m'|}L_{\min(m,m')}^{|m-m'|}(g^2) \\
+  &= e^{-g^2/2}\sqrt{\frac{n!}{N!}}
+      (ig)^{d}L_{n}^{d}(g^2) , \label{eq:peierls-matrix-element-with-laguerre}
+\end{align}
+with $N=\max(m,m'), n= \min(m,m')$ and $d = N -n$. This corresponds to equation (3.30) by Cahill and Glauber. 
+  
+One needs to sum over all connected elements, that yield non zero matrix elements to compute the local energy (see \cref{eq:peierls_no_cutoff_vmc_local_energy} and below). We want to know, given a configuration $m$, which elements $m'$ one actually has to examine, such that $| \mel{m}{e^{ig(a+a^\dagger)}}{m'}| \geq \epsilon$, with epsilon being some small number. We assume $g \geq 0$ throughout. 
+
+
+Koornwinder has shown the upper bound
+\begin{equation}
+  |L^\alpha_n(x)| \leq e^\frac{x}{2} |L_n^\alpha (0)| = e^\frac{x}{2} 
+  \begin{pmatrix}
+    n+\alpha \\
+    n
+  \end{pmatrix} \qquad \forall \alpha, n \geq 0.
+\end{equation}
+Applied to \cref{eq:peierls-matrix-element-with-laguerre} yields
+\begin{equation}
+  |\mel{m}{e^{ig(a+a^\dagger)}}{m'}| \leq  \frac{g^{|m-m'|}}{(|m-m'|)!} \frac{\sqrt{\max(m,m')!}}{\sqrt{\min(m,m')!}} .
+\end{equation}
+
+\paragraph{Matrix elements}
+We begin by investigating the elements $m'$ with a higher occupation than $m$, i.e. $m'=N=m+d$ and $n=m$
+\begin{align*}
+  |\mel{m}{e^{ig(a+a^\dagger)}}{m+d}|
+    &=e^{-g^2/2}\sqrt{\frac{m!}{(m+d)!}}
+      g^{d} |L_{m}^{d}(g^2)| \\
+    &\leq \frac{g^{d}}{d!} \sqrt{ \frac{(m+d)!}{m!}} \equiv B_m^+(d).
+\end{align*}
+That means, that we can discard elements with $B_m^+(d) < \epsilon$. Furthermore, we find that for successive elements
+\begin{equation*}
+  \frac{B_m^+(d+1)}{B_m^+(d)} = \frac{g \sqrt{m+d+1}}{d+1} \equiv q^+_d.
+\end{equation*}
+which goes to zero in the limit of large values for $d$. It can of course happen, that $B_m^+(d) < \epsilon$ but $B_m^+(d+k) \geq \epsilon$ for some $m,d,k \in \mathbb N$, because $q^+_d$ does not need to be smaller one. Since $q^+_d$ decreases monotonically in $d$, we do know that once it is below one, it will remain below it. Thus, if we can find an integer $D^+$, such that
+\begin{equation}
+  B_{m}^+(D^+) < \epsilon \quad \text{and} \quad q^+_d < 1 \quad \left(\text{or } B_{m}^+(D^+ + 1) < B_{m}^+(D^+) \right),
+\end{equation} 
+it is ensured that 
+\begin{equation}
+  |\mel{m}{e^{ig(a+a^\dagger)}}{m+d}| < \epsilon , \quad \forall d \geq D^+ .
+\end{equation}
+On the other hand, if $m'=m-d$ with $m\geq d$, the upper bound is given as
+\begin{equation*}
+  |\mel{m}{e^{ig(a+a^\dagger)}}{m-d}| \leq \frac{g^{d}}{d!} \sqrt{ \frac{m!}{(m-d)!}} \equiv B_m^-(d) \leq B_m^+(d)
+\end{equation*}
+and the ration of successive elements as
+\begin{equation}
+  \frac{B_m^-(d+1)}{B_m^-(d)} = \frac{g \sqrt{m-d}}{d+1} \equiv q^-_d \leq q^+_d .
+\end{equation}
+The same logic as before leads to 
+\begin{equation}
+  \exists D^- : B_{m}^-(D^-) < \epsilon  \text{ and } q^-_d < 1 \quad \Longrightarrow \quad |\mel{m}{e^{ig(a+a^\dagger)}}{m-d}| < \epsilon , \quad \forall d \geq D^- .
+\end{equation}
+
+Hence, if one has determined $D^+$ and $D^-$, one only has to evaluate the matrix elements for occupations $m'$ that satisfy
+\begin{equation*}
+  \max(0, m - D^- + 1) \leq m' \leq m + D^+ - 1 .
+\end{equation*}
+One could also only compute $D^+$ and then use that $\max(0, m - D^+ + 1) \leq \max(0, m - D^- + 1)$ and compute all matrix elements with $\max(0, m - D^+ + 1) \leq m' \leq m + D^+ - 1$.
+
+
+
+\paragraph{References}
+\begin{itemize}
+  \item Cahill, K. E. \& Glauber, R. J. \emph{Ordered Expansions in Boson Amplitude Operators.} Phys. Rev. 177, 1857–1881 (1969).
+  \item Koornwinder, Tom. \emph{The addition formula for Laguerre polynomials.} SIAM Journal on Mathematical Analysis 8.3 (1977): 535-540. Equation 2.2
+\end{itemize}
 
 \end{document}

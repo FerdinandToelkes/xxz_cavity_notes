@@ -1,0 +1,61 @@
+\documentclass[../../main.tex]{subfiles}
+\begin{document}
+
+\section{Full summation over bosonic Hilbert space}
+
+We have a combined Hilbert space $\mathcal H=\mathcal H_b\otimes\mathcal H_f$ such that
+\begin{align*}
+\ket{\psi}
+ &=\sum_{n,x}(\bra{n}\otimes\bra{x})\ket{\psi}\,\ket{n}\otimes\ket{x}
+ =\sum_{n,x}\braket{n,x}{\psi}\,\ket{n,x}\\
+ &=\sum_{n,x}\psi(n,x)\,\ket{n,x}.
+\end{align*}
+For this coupled setup, the expectation value of an observable $O$ in variational Monte Carlo (VMC) is given by
+\[
+\langle O\rangle=\frac{\mel{\psi}{O}{\psi}}{\braket{\psi}{\psi}}
+=\sum_{n,x}p(n,x)\,O_L(n,x)
+\approx\frac{1}{N_{\mathrm{MC}}}\sum_{i=1}^{N_{\mathrm{MC}}}O_L(n_i,x_i)
+\]
+with the probability distribution
+\begin{equation*}
+p(n,x)=\frac{|\psi(n,x)|^2}{\sum_{n',x'}|\psi(n',x')|^2}
+\in[0,1]\qquad \&\qquad \sum_{n,x}p(n,x)=1
+\end{equation*}
+and the local observable
+\begin{equation*}
+    O_L(n,x)=\sum_{n',x'}\mel{n,x}{O}{n',x'}
+\frac{\psi(n',x')}{\psi(n,x)}.
+\end{equation*}
+The sample $(n_i,x_i)$ is sampled from $p(n,x)$. This all looks similar to the standard expressions in VMC with $x\to n,x$.
+
+
+What now, if we suspect that only $\mathcal O(10)$ photon-number states have non-zero probability?
+Why should we sample of $n$, when we could just perform the complete sums over $n$?
+Let's do exactly that and see how this affects the normal VMC workflow. We start by writing $p(n,x)=p(x)\,p(n\mid x)$ with
+\begin{align*}
+p(x)&=\sum_n p(n,x) \\
+p(n\mid x)&=\frac{p(n,x)}{\sum_n p(n,x)},
+\end{align*}
+with $p(x)$ being a marginal probability. The conditional probability $p(n\mid x)$ is only defined for non-zero $p(x)$, which holds for every sampled $x$ (otherwise it could not have been sampled).
+We can now rewrite the expectation value as follows
+\begin{align*}
+\langle O\rangle&=\sum_{n,x}p(n,x)\,O_L(n,x)
+=\sum_{n,x}p(x)\,p(n\mid x)\,O_L(n,x)\\
+&=\sum_x p(x)\,\widetilde O_L(x)
+\approx\frac{1}{N_{\mathrm{MC}}}\sum_{i=1}^{N_{\mathrm{MC}}}\widetilde O_L(x_i),
+\end{align*}
+where $x_i\sim p(x)$. The newly introduced local observable can be represented as
+\[
+\widetilde O_L(x)=\sum_n
+\frac{p(n,x)}{\sum_{n'}p(n',x)}\,O_L(n,x)
+=\frac{\vec{p}(x)^{T}\vec{O}_L(x)}{\sum_n p(n,x)} ,
+\]
+by computing all $p(n,x)$ and $O_L(n,x)$ for a given matter configuration $x$ and writing them as the components of the corresponding vectors. 
+
+\paragraph{References}
+\begin{itemize}
+\item F.\ Becca \& S.\ Sorella, \emph{Quantum Monte Carlo Approaches for
+      Correlated Systems}.
+\end{itemize}
+
+\end{document}

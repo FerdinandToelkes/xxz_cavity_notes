@@ -1,7 +1,8 @@
 \documentclass[../../main.tex]{subfiles}
 \begin{document}
 
-\section{Full summation over bosonic Hilbert space}
+\section{Full summation over the bosonic Hilbert space}
+\label{sec:full_summation_bosonic_hilbert}
 
 We have a combined Hilbert space $\mathcal H=\mathcal H_b\otimes\mathcal H_f$ such that
 \begin{align*}
@@ -10,47 +11,182 @@ We have a combined Hilbert space $\mathcal H=\mathcal H_b\otimes\mathcal H_f$ su
  =\sum_{n,x}\braket{n,x}{\psi}\,\ket{n,x}\\
  &=\sum_{n,x}\psi(n,x)\,\ket{n,x}.
 \end{align*}
+The sums run over the states of the Hilbert spaces with dimensions $d_b = \dim \mathcal H_b$ and $\dim \mathcal H_f$ respectively. Throughout this section, we assume that we have an ansatz that can compute $\psi(n,x)$.
 For this coupled setup, the expectation value of an observable $O$ in variational Monte Carlo (VMC) is given by
 \[
 \langle O\rangle=\frac{\mel{\psi}{O}{\psi}}{\braket{\psi}{\psi}}
 =\sum_{n,x}p(n,x)\,O_L(n,x)
-\approx\frac{1}{N_{\mathrm{MC}}}\sum_{i=1}^{N_{\mathrm{MC}}}O_L(n_i,x_i)
+\approx\frac{1}{N}\sum_{i=1}^{N}O_L(n_i,x_i)
 \]
-with the probability distribution
+where $(n_i,x_i)$ are sampled from the probability distribution
 \begin{equation*}
-p(n,x)=\frac{|\psi(n,x)|^2}{\sum_{n',x'}|\psi(n',x')|^2}
-\in[0,1]\qquad \&\qquad \sum_{n,x}p(n,x)=1
+p(n,x)=\frac{|\psi(n,x)|^2}{Z}, 
+\qquad Z = \sum_{n',x'}|\psi(n',x')|^2, \qquad \sum_{n,x}p(n,x)=1 .
 \end{equation*}
-and the local observable
+The local observable is
 \begin{equation*}
     O_L(n,x)=\sum_{n',x'}\mel{n,x}{O}{n',x'}
 \frac{\psi(n',x')}{\psi(n,x)}.
 \end{equation*}
-The sample $(n_i,x_i)$ is sampled from $p(n,x)$. This all looks similar to the standard expressions in VMC with $x\to n,x$.
+In averages involving $O_L$ we only sum over samples with $p(n,x)>0$, which ensures that the ratio of wave functions is well defined. These are the standard VMC expressions with the configuration label $x$ replaced by $(n,x)$.
 
 
 What now, if we suspect that only $\mathcal O(10)$ photon-number states have non-zero probability?
 Why should we sample of $n$, when we could just perform the complete sums over $n$?
-Let's do exactly that and see how this affects the normal VMC workflow. We start by writing $p(n,x)=p(x)\,p(n\mid x)$ with
+Let's do exactly that and see how this affects the normal VMC workflow. 
+Define the unnormalized weight
+\begin{equation*}
+    w(x) = \sum_n |\psi(n,x)|^2,
+\end{equation*}
+and use it to rewrite $p(n,x)=p(x)\,p(n| x)$ with
 \begin{align*}
-p(x)&=\sum_n p(n,x) \\
-p(n\mid x)&=\frac{p(n,x)}{\sum_n p(n,x)},
+p(x)&=\sum_{n=0}^{d_b - 1} p(n,x) = \frac{w(x)}{Z}, \\
+p(n| x)&=\frac{p(n,x)}{\sum_n p(n,x)} = \frac{|\psi(n,x)|^2/Z}{w(x)/Z} = \frac{|\psi(n,x)|^2}{w(x)}.
 \end{align*}
-with $p(x)$ being a marginal probability. The conditional probability $p(n\mid x)$ is only defined for non-zero $p(x)$, which holds for every sampled $x$ (otherwise it could not have been sampled).
+Here $p(x)$ is the marginal probability of the matter configuration $x$. The conditional probability $p(n| x)$ is only defined for non-zero $p(x)$, which holds for every sampled $x$ (otherwise it could not have been sampled).
 We can now rewrite the expectation value as follows
 \begin{align*}
 \langle O\rangle&=\sum_{n,x}p(n,x)\,O_L(n,x)
-=\sum_{n,x}p(x)\,p(n\mid x)\,O_L(n,x)\\
+=\sum_{n,x}p(x)\,p(n| x)\,O_L(n,x)\\
 &=\sum_x p(x)\,\widetilde O_L(x)
-\approx\frac{1}{N_{\mathrm{MC}}}\sum_{i=1}^{N_{\mathrm{MC}}}\widetilde O_L(x_i),
+\approx\frac{1}{N}\sum_{i=1}^{N}\widetilde O_L(x_i),
 \end{align*}
-where $x_i\sim p(x)$. The newly introduced local observable can be represented as
+where $x_i\sim p(x)$. The newly introduced local observable, also called local estimator, reads
 \[
-\widetilde O_L(x)=\sum_n
-\frac{p(n,x)}{\sum_{n'}p(n',x)}\,O_L(n,x)
-=\frac{\vec{p}(x)^{T}\vec{O}_L(x)}{\sum_n p(n,x)} ,
+\widetilde O_L(x)=\sum_{n=0}^{d_b - 1} p(n|x) O_L(n,x) = \sum_{n=0}^{d_b - 1}
+\frac{|\psi(n,x)|^2}{w(x)} O_L(n,x),
+\] 
+with $n$ such that $\psi(n,x) \neq 0$\footnote{As we also have to compute the force and the quantum geometric tensor, we will still have to compute terms where $\psi(n,x) \neq 0$.}. We have therefore shown how we can compute quantum averages \emph{given} that we can sample from $p(x)$. Let's look at an easy example, namely the local estimator of $O = a^\dagger a$:
+\begin{equation*}
+    O_L(n,x) = \sum_{n',x'}\mel{n,x}{a^\dagger a}{n',x'}
+\frac{\psi(n',x')}{\psi(n,x)} =  \sum_{n',x'} n \, \delta_{n,n'}\delta_{x,x'}
+\frac{\psi(n',x')}{\psi(n,x)} = n
+\end{equation*}
+whereas
+\begin{equation*}
+    \widetilde{O}_L(x) = \sum_n n \frac{|\psi(n,x)|^2}{w(x)} = \frac{\sum_n n |\psi(n,x)|^2}{\sum_{n'} |\psi(n',x)|^2} .
+\end{equation*}
+
+Let us thus continue with examining how we can sample from said distribution. In the usual Metropolis algorithm with a symmetric proposal, the ratio entering the acceptance probability for a joint move $(n,x)\to (n',x')$ is 
+\begin{equation*}
+    \frac{p(n', x')}{p(n, x)} = \frac{|\psi(n', x')|^2}{|\psi(n, x)|^2}
+\end{equation*} 
+(see for example the book by Becca and Sorella, section 3.9 or 5.3 for only a quick summary).
+The acceptance probability for a symmetric proposal $x \to x'$ is then
+\begin{equation*}
+    A(x \to x') =\min \left\{1, \frac{p(x')}{p(x)} \right\}= \min \left\{1, \frac{w(x')}{w(x)} \right\} .
+\end{equation*} The VMC workflow looks therefore as follows: Given the current configuration $x$ (and $w(x)$), propose a new sample $x'$, for example by flipping one occupation or exchanging the occupations of two randomly chosen sites\footnote{In our case, we only want proposals that leave the total number of particles unchanged.}. Use the ansatz for $\psi(n,x)$ to compute $w(x')$ and accept the proposal with probability $A(x \to x')$. Use the resulting current sample (might be either $x'$ or $x$ again) to compute the local energy $\widetilde{E}_L$. Repeat this $N_{\text{MC}}$ times, estimate the energy and compute the gradients with respect to the model parameters, in order to complete one optimization step. To implement these changes, we have to also check how this affects the form of the energy gradient and the quantum geometric tensor if we want to use stochastic reconfiguration. We will assume real parameters $\alpha_k$ for our variational ansatz $\ket{\psi_\alpha}$, as also done by Becca and Sorella.
+
+\paragraph{Energy gradient}
+In equation (6.21) of the book by Becca and Sorella, the negative gradient, i.e. the force, is given as 
+\begin{align*}
+f_k
+&= -\frac{\partial E}{\partial \alpha_k} \\
+&= -2\operatorname{Re}\!\left[
+    \frac{
+        \sum_{n,x}
+        \langle \psi_\alpha \vert H \vert n,x \rangle
+        \langle n,x \vert (O_k - \overline{O}_k) \vert \psi_\alpha \rangle
+    }{
+        \sum_{n,x} \lvert \psi_\alpha(n,x) \rvert^2
+    }
+\right] \\
+&= -2\operatorname{Re}\!\left[
+    \sum_{n,x}
+    \frac{
+        e_L^{*}(n,x)
+        \bigl(O_k(n,x) - \overline{O}_k\bigr)
+        \lvert \psi_\alpha(n,x) \rvert^2
+    }{
+        \sum_{n',x'} \lvert \psi_\alpha(n',x') \rvert^2
+    }
+\right],
+\end{align*}
+with 
+\begin{align*}
+O_k(n,x)
+= \frac{\partial \ln \psi_\alpha(n,x)}{\partial \alpha_k}, 
+\qquad \overline{O}_k = \frac{\mel{\psi_\alpha}{O_k}{\psi_\alpha}}{\braket{\psi_\alpha}{\psi_\alpha}}.
+\end{align*}
+Here, we have again replaced $x$ by $n,x$ and we once again use the factoring of the probability $p(n,x)=p(x)p(n|x)$ to rewrite 
+\begin{align*}
+f_k
+&= -2\operatorname{Re}\!\left[
+    \sum_{n,x}
+    e_L^{*}(n,x)
+    \bigl(O_k(n,x) - \overline{O}_k\bigr)
+    p_\alpha(n,x)
+\right] \\
+&= -2\operatorname{Re}\!\left[
+    \sum_{n,x}
+    p(x)\,p(n \mid x)\,
+    e_L^{*}(n,x)
+    \Delta J_k(n,x)
+\right] \\
+&= -2\operatorname{Re}\!\left[
+    \sum_x p(x)
+    \left(
+        \sum_{n=0}^{d_b-1}
+        \frac{\lvert \psi(n,x) \rvert^2}{w(x)}
+        e_L^{*}(n,x)
+        \Delta J_k(n,x)
+    \right)
+\right] \\
+&\approx \frac{-2}{N} \Real \left[ 
+    \sum_{i=1}^N
+        \sum_{n=0}^{d_b-1}
+        p(n|x_i)
+        e_L^{*}(n,x_i)
+        \Delta J_k(n,x_i)
+    \right] ,
+\end{align*}
+with the centered quantity
+\[
+\Delta J_k(n,x) = O_k(n,x) - \overline{O}_k.
 \]
-by computing all $p(n,x)$ and $O_L(n,x)$ for a given matter configuration $x$ and writing them as the components of the corresponding vectors. 
+The force might contain contributions from terms where $\psi_\alpha(n,x_i) = 0$, because it does not imply $\partial_{\alpha_k} \psi_\alpha(n,x_i) = 0$ (just plug in all definitions to verify). The estimate expectation value for the $O$ matrix takes the form
+\begin{align*}
+    \overline{O}_k &= \sum_{n,x} p(n,x) O_k(n,x) \\
+    &\approx \frac{1}{N} \sum_{i=0}^N \sum_{n=0}^{d_b-1}p(n|x_i) O_k(n,x_i).
+\end{align*}
+
+\paragraph{Stochastic reconfiguration}
+Becca and Sorella derive the parameter update $\delta \alpha_k$ to be (see equation (6.38))
+\[
+\sum_{k'} S_{k,k'}\,\delta\alpha_{k'}
+= \frac{f_k}{2\mu},
+\]
+which gives the parameter update, written in matrix form, as 
+\[
+\delta \bm W = \bm S^{-1} \bm F,
+\]
+with \(\delta W_{k'} = 2\mu\,\delta\alpha_{k'}\). The $\bm S$ matrix is called the quantum geometric tensor and for real parameters $\alpha_k$ it reads (see equation (6.36))
+\begin{align*}
+S_{k,k'}
+&= \operatorname{Re}\!\left[
+    \langle v_{k,\alpha} \mid v_{k',\alpha} \rangle
+\right] \\
+&\overset{(6.14,15)}{=} \operatorname{Re}\!\left[
+    \frac{\langle \psi_\alpha \rvert}{\lVert \psi_\alpha \rVert}
+    \bigl(\hat{O}_k^\dagger - \overline{O}_k^{*}\bigr)
+    \bigl(\hat{O}_{k'} - \overline{O}_{k'}\bigr)
+    \frac{\lvert \psi_\alpha \rangle}{\lVert \psi_\alpha \rVert}
+\right] \\
+&= \operatorname{Re}\!\left[
+    \sum_{n,x} p(n,x)\,
+    \bigl(O_k(n,x) - \overline{O}_k\bigr)^{*}
+    \bigl(O_{k'}(n,x) - \overline{O}_{k'}\bigr)
+\right] \\
+&\approx \frac{1}{N} \operatorname{Re}\!\left[
+    \sum_{i=1}^N
+    \sum_n p(n | x_i)\,
+    \Delta J_k(n,x_i)^*
+    \Delta J_{k'}(n,x_i)
+\right],
+\end{align*}
+where we have also used, that $\bra{n,x} \hat O_k \ket{n',x'} = \delta_{n,n'} \delta_{x,x'} O_k(n,x)$.
+
+\paragraph{Summary}
 
 \paragraph{References}
 \begin{itemize}

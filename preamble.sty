@@ -59,6 +59,14 @@
 \newcommand{\braket}[2]{\left\langle #1 \middle| #2 \right\rangle}
 \newcommand{\dyad}[2]{\left\lvert #1 \right\rangle\!\left\langle #2 \right\rvert}
 \newcommand{\mel}[3]{\langle #1\rvert #2\lvert #3\rangle} % matrix element
+% Cancellation strokes
+\newcommand{\crossedterm}[1]{%
+  \tikz[baseline=(term.base)]{%
+    \node[inner sep=0pt, outer sep=0pt] (term) {$\displaystyle #1$};
+    \draw (term.south west) -- (term.north east);
+  }%
+}
+
 \DeclareMathOperator{\Tr}{Tr}      % full trace
 \DeclareMathOperator{\Trace}{tr}   % (partial) trace, lowercase
 \DeclareMathOperator{\diag}{diag}

@@ -52,10 +52,13 @@ We can now rewrite the expectation value as follows
 \approx\frac{1}{N}\sum_{i=1}^{N}\widetilde O_L(x_i),
 \end{align*}
 where $x_i\sim p(x)$. The newly introduced local observable, also called local estimator, reads
-\[
-\widetilde O_L(x)=\sum_{n=0}^{d_b - 1} p(n|x) O_L(n,x) = \sum_{n=0}^{d_b - 1}
-\frac{|\psi(n,x)|^2}{w(x)} O_L(n,x),
-\] 
+\begin{align}
+    \widetilde O_L(x)
+    &=\sum_{n=0}^{d_b - 1} p(n|x) O_L(n,x) = \sum_{n=0}^{d_b - 1}
+\frac{|\psi(n,x)|^2}{w(x)} O_L(n,x) \\
+&= \sum_{n=0}^{d_b - 1} \frac{\psi(n,x)^*}{w(x)} \sum_{n',x'}\mel{n,x}{O}{n',x'}
+\psi(n',x'),
+\end{align}
 with $n$ such that $\psi(n,x) \neq 0$\footnote{As we also have to compute the force and the quantum geometric tensor, we will still have to compute terms where $\psi_\alpha(n,x) \neq 0$.}. We have therefore shown how we can compute quantum averages \emph{given} that we can sample from $p(x)$. Let's look at an easy example, namely the local estimator of $O = a^\dagger a$:
 \begin{equation*}
     O_L(n,x) = \sum_{n',x'}\mel{n,x}{a^\dagger a}{n',x'}
@@ -117,27 +120,27 @@ f_k
     \bigl(O_k(n,x) - \overline{O}_k\bigr)
     p_\alpha(n,x)
 \right] \\
-&= -2N\operatorname{Re}\!\left[
+&= -2\sqrt{N}\operatorname{Re}\!\left[
     \sum_{n,x}
-    p(x)\,p(n \mid x)\,
+    p(x)
     e_L^{*}(n,x)
-    J_k(n,x)
+    J_k(n,x) p(n \mid x)
 \right] \\
-&= -2N\operatorname{Re}\!\left[
+&= -2\sqrt{N}\operatorname{Re}\!\left[
     \sum_x p(x)
     \left(
         \sum_{n=0}^{d_b-1}
-        \frac{\lvert \psi(n,x) \rvert^2}{w(x)}
         e_L^{*}(n,x)
         J_k(n,x)
+        \frac{\lvert \psi(n,x) \rvert^2}{w(x)}
     \right)
 \right] \\
 &\approx -2 \Real \left[ 
     \sum_{i=1}^N
         \sum_{n=0}^{d_b-1}
-        p(n|x_i)
         e_L^{*}(n,x_i)
-         J_k(n,x_i)
+        J_k(n,x_i)
+        p(n|x_i)
     \right] ,
 \end{align*}
 with the centered quantity
@@ -185,6 +188,81 @@ S_{k,k'}
 \right],
 \end{align*}
 where we have also used, that $\bra{n,x} \hat O_k \ket{n',x'} = \delta_{n,n'} \delta_{x,x'} O_k(n,x)$.
+
+\subsection{Implementation notes}
+\paragraph{Derivative of the scaled Slater amplitude}
+
+The coupled Slater backflow ansatz has amplitude
+\[
+    \psi_\alpha(n,x) = e^{\ell_\alpha(n,x)} \det A_\alpha(n,x),
+\]
+where \(A_\alpha\) is the Slater matrix and \(\ell_\alpha\) is the complex
+log output amplitude from the photon head. We are writing everything in the log factors, since it is the convention used by NetKet. For a sampled \(x\) with \(w(x)>0\), we use
+\[
+    a_\alpha(n,x) = e^b \det A_\alpha(n,x)
+    = \frac{\psi_\alpha(n,x)}{\sqrt{w(x)}},
+    \qquad
+    b = \ell_\alpha(n,x) - \frac{1}{2}\log w(x).
+\]
+We evaluate \(w(x)\) at the sampling parameters and hold it fixed when
+differentiating. In the forward evaluation, we add \(b\) to
+\(\log|\det A_\alpha|\) before exponentiating and apply the determinant's
+sign or phase afterward.
+
+Suppressing the configuration and parameter labels, let a dot denote a
+directional derivative with respect to \(\alpha\). The product rule and
+Jacobi's formula give
+\[
+    \dot a
+    = e^b \operatorname{tr}\!\bigl(\operatorname{adj}(A)\dot A\bigr)
+      + a\dot b,
+\]
+where \(\operatorname{adj}(A)\) is the transpose of the cofactor matrix.
+For invertible \(A\), we use \(\operatorname{adj}(A)=\det(A)A^{-1}\) and
+compute \(\operatorname{tr}(A^{-1}\dot A)\) by solving \(AX=\dot A\)
+and taking the trace of \(X\).
+
+At a node, write \(A = U\Sigma V^\dagger\), with
+\(\Sigma=\operatorname{diag}(\sigma_1,\ldots,\sigma_{N_f})\) and the
+singular values in decreasing order. Starting from the invertible case,
+\[
+    \operatorname{adj}(A)
+    = \det(U)\det(V^\dagger)\,V
+      \operatorname{diag}\!\left(
+          d_1, \dots, d_{N_f}
+      \right) U^\dagger,
+\]
+with $d_i = \prod_{j\neq i} \sigma_j$. The \(i\)-th diagonal product comes from \(\det(\Sigma)/\sigma_i\).
+Since the cofactors are continuous in \(A\), the product form extends
+to zero singular values. At a simple node, i.e. the smalles singular value \(\sigma_{N_f}\to0\), while
+the other singular values stay positive. Only the final diagonal
+product survives, and \(a\dot b=0\). Hence
+\[
+    \dot a
+    = e^b \det(U)\det(V^\dagger)
+      \left(\prod_{j=1}^{N_f-1}\sigma_j\right)
+      u_{N_f}^\dagger \dot A v_{N_f},
+\]
+where \(u_{N_f}\) and \(v_{N_f}\) are the left and right null vectors.
+For example, \(A(t)=\operatorname{diag}(t,1,2,3)\) has determinant
+\(6t\), so \(a=0\) and \(\dot a=6e^b\) at \(t=0\). If two or more
+singular values vanish, every cofactor product contains a zero, and
+the first-order derivative vanishes in every direction.
+
+We implement these branches as a custom Jacobian-vector product.
+For the direction \(\alpha_k\), the centered tangent entering \(f_k\)
+and \(S_{k,k'}\) is
+\[
+    \partial_{\alpha_k}a_\alpha - \overline O_k a_\alpha
+    = \frac{\partial_{\alpha_k}\psi_\alpha
+            - \overline O_k\psi_\alpha}{\sqrt{w(x)}},
+\]
+which originates from $(O_k(n,x) - \overline{O}_k)p(n|x)$.
+On the nonzero support this equals \(\sqrt{N} a_\alpha J_k\). The
+amplitude form also covers individual photon nodes at a sampled \(x\),
+where the centering term vanishes and
+\(\partial_{\alpha_k}\psi_\alpha\) can still contribute.
+
 
 \paragraph{Summary}
 

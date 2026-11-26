@@ -1,5 +1,146 @@
 \documentclass[../../main]{subfiles}
 
 \begin{document}
-Hello there
+\section{Model initialization}
+
+Neural backflow is a popular choice as network architecture when working with many body Hamiltonians. The basic idea is to increase the expressivity of one Slater determinant by using configuration dependent corrections to the Slater determinant itself, i.e.
+\begin{equation}
+    \psi_\textrm{SD}(\bm x) = \det[U_{R_j, \alpha}] \quad \to \quad \psi_\textrm{SBf}(\bm x) = \det\left[U_{R_j, \alpha} + F_{R_j, \alpha}(\bm x)\right] .
+\end{equation}
+The $R_j$ denote the occupied orbitals and $\alpha$ denotes the first $N_f$ number of columns. An underlying model can learn to predict the entries of both $U$ and the backflow corrections $F$. As discussed for example in the book by Becca and Sorella, the ground state of a quadratic, number conserving Hamiltonian is exactly given by one Slater determinant. The coefficient of $U_{R_j, \alpha}$ would thus not have to be learned, but one could determine them exactly. This is not possible for our Hamiltonian,
+\begin{align}
+    H = & -t \sum_{j=1}^{L}
+      \left(
+        e^{i\frac{g}{\sqrt{L}}(a^\dagger+a)} c_j^\dagger c_{j+1}
+        + e^{-i\frac{g}{\sqrt{L}}(a^\dagger+a)} c_{j+1}^\dagger c_j
+      \right) \\
+      &+ U \sum_{j=1}^{L} \left(n_j-\frac 12\right) \left(n_{j+1}- \frac 12\right) 
+      + \Omega a^\dagger a   
+\end{align}
+since it is not quadratic. But we can still initialize the entries of $U$ by solving a quadratic Hamiltonian that is related to ours. 
+
+
+\subsection{Mean field}
+
+Here, we will show how one can different mean field ansatzes to transform our cavity-coupled system of interacting fermions to yield a quadratic Hamiltonian.
+
+\subsubsection{Fermion-fermion decoupling}
+\begin{align*}
+n_j n_{j+1}
+ &= c_j^\dagger c_j c_{j+1}^\dagger c_{j+1} \\
+ &= \bigl(n_j - \langle n_j \rangle + \langle n_j \rangle\bigr)
+    \bigl(n_{j+1} - \langle n_{j+1} \rangle + \langle n_{j+1} \rangle\bigr) \\
+ &= \bigl(\delta n_j + \langle n_j \rangle\bigr)
+    \bigl(\delta n_{j+1} + \langle n_{j+1} \rangle\bigr) \\
+ &= \delta n_j \,\delta n_{j+1}
+    + n_j \langle n_{j+1} \rangle
+    - \langle n_j \rangle \langle n_{j+1} \rangle \\
+ &\quad + \langle n_j \rangle n_{j+1}
+    - \crossedterm{\langle n_j \rangle \langle n_{j+1} \rangle}
+    + \crossedterm{\langle n_j \rangle \langle n_{j+1} \rangle} \\
+ &\approx n_j \langle n_{j+1} \rangle
+    + n_{j+1} \langle n_j \rangle
+    - \langle n_j \rangle \langle n_{j+1} \rangle ,
+\end{align*}
+where we applied the common mean field assumption of vanishing fluctuations $\delta n_j \,\delta n_{j+1} \approx 0$ in the last line. The centered version of interaction term therefore is
+\begin{align*}
+\left(n_j - \frac{1}{2}\right)
+\left(n_{j+1} - \frac{1}{2}\right)
+ &= n_j n_{j+1}
+    - \frac{1}{2}\bigl(n_j + n_{j+1}\bigr) + \frac{1}{4} \\
+ &\approx
+    n_j \left(\langle n_{j+1} \rangle - \frac{1}{2}\right)
+    + n_{j+1} \left(\langle n_j \rangle - \frac{1}{2}\right)
+    + \frac{1}{4} - \langle n_j \rangle \langle n_{j+1} \rangle .
+\end{align*}
+
+\begin{align*}
+H_{U} &= U \sum_{j=1}^{L}
+    \left(n_j - \frac{1}{2}\right) \left(n_{j+1} - \frac{1}{2}\right) \\
+    &\approx U \sum_{j=1}^{L} n_j \left(\langle n_{j+1} \rangle - \frac{1}{2}\right)
+    + n_{j+1} \left(\langle n_j \rangle - \frac{1}{2}\right)
+    + \frac{1}{4} - \langle n_j \rangle \langle n_{j+1} \rangle \\
+    &= U \sum_{j=1}^{L} \left[ n_j \left(\langle n_{j+1} \rangle - \langle n_{j-1} \rangle - 1\right) 
+    + \frac{1}{4} - \langle n_j \rangle \langle n_{j+1} \rangle \right] \equiv H_{U, \textrm{MF}}
+\end{align*}
+
+
+\subsubsection{Cavity-fermion decoupling}
+The decoupling of the cavity and the fermions was already done by Passetti in the appendix of their paper. For completeness, I will show my own calculation below. Equation numbers staring with an 'A' refer to the appendix of the Passetti paper.
+
+We now want to employ mean field on the hopping term of our Hamiltonian, writing
+\begin{equation}
+    H_h = -t \left(
+        K_L e^{i \tilde{g}(a^\dagger+a)}
+        + K_R e^{-i \tilde{g}(a^\dagger+a)}
+    \right)
+    \tag{A.38--39}\label{eq:cavity-fermion-hopping}
+\end{equation}
+where $K_L = \sum_j c^\dagger_j c_{j+1}$ and $\tilde{g} = \frac{g}{\sqrt{L}}$. Write \(P = e^{i \tilde{g}(a^\dagger+a)}\) and the operators as \(A = \langle A\rangle + \Delta A\). Assume \(\Delta A\) small, such that
+\begin{equation}
+    \Delta K_L^{(\dagger)} \cdot \Delta P^{(\dagger)} = 0 .
+    \tag{A.40}\label{eq:cavity-fermion-fluctuation-product}
+\end{equation}
+This leads to
+\begin{align*}
+    \frac{H_{t,L}}{-t}
+    &= \bigl(\langle K_L\rangle + \Delta K_L\bigr)
+        \bigl(\langle P\rangle + \Delta P\bigr) \\
+    &= \langle K_L\rangle \langle P\rangle
+        + \langle K_L\rangle \,\Delta P
+        + \Delta K_L \,\langle P\rangle
+        + \Delta K_L \,\Delta P \\
+    &\approx
+        \langle K_L\rangle \langle P\rangle
+        + \langle K_L\rangle P
+        - \langle K_L\rangle \langle P\rangle
+        + K_L \langle P\rangle
+        - \langle K_L\rangle \langle P\rangle \\
+    &= \langle K_L\rangle P + K_L \langle P\rangle
+        - \langle K_L\rangle \langle P\rangle
+\end{align*}
+Now write
+\(\langle P^{(\dagger)}\rangle = \gamma e^{\pm i \beta}\)
+and
+\(\langle K_L\rangle = \kappa e^{i \chi} = \langle K_R\rangle^*\) such that
+\begin{align*}
+    H_{t,\mathrm{MF}}
+    &= -t \bigl[
+        \gamma e^{i\beta} K_L + \gamma e^{-i\beta} K_R 
+        + e^{i\tilde{g}(a+a^\dagger)} \kappa e^{i\chi}
+        + e^{-i\tilde{g}(a+a^\dagger)} \kappa e^{-i\chi} \\
+    &\qquad
+        - \kappa\gamma e^{i(\beta+\chi)}
+        - \kappa\gamma e^{-i(\beta+\chi)}
+    \bigr] \\
+    &= -t_{\mathrm{eff}} K_L - t_{\mathrm{eff}}^* K_R 
+        - 2t\kappa \cos\bigl(\tilde{g}(a+a^\dagger)+\chi\bigr) 
+        + 2t\kappa\gamma \cos(\beta+\chi),
+\end{align*}
+with $t_{\mathrm{eff}} \equiv t\gamma e^{i\beta}$\footnote{One can see that the definition (A.43) by Passetti is thus inconsistent.}.
+
+
+Combine both mean field terms into one Hamiltonian yields
+\begin{align*}
+    H_{\mathrm{MF}}
+    &= H_{t,\mathrm{MF}} + H_{U,\mathrm{MF}} + \Omega a^\dagger a \\
+    &= \sum_{j=1}^L \bigl(t_{\mathrm{eff}}\,c_j^\dagger c_{j+1}
+                        + \mathrm{H.c.}\bigr) 
+        + U \left[ c^\dagger_j c_j \left(\langle n_{j+1} \rangle - \langle n_{j-1} \rangle - 1\right) 
+    + \frac{1}{4} - \langle n_j \rangle \langle n_{j+1} \rangle \right] \\
+    &\quad
+        + \Omega a^\dagger a
+        - 2t\kappa \cos\bigl(\tilde{g}(a+a^\dagger)+\chi\bigr) \\
+    &\quad
+        + 2t\kappa\gamma \cos(\beta+\chi)
+\end{align*}
+
+
+\subsection{Solution of the U=0 chain}
+
+\paragraph{References}
+\begin{itemize}
+    \item Passetti et al. \emph{Cavity Light-Matter Entanglement through Quantum Fluctuations}. Phys. Rev. Lett. 131, 023601 (2023).
+    \item Eckhardt et al. \emph{Quantum Floquet engineering with an exactly solvable tight-binding chain in a cavity}. Commun Phys 5, 122 (2022).
+\end{itemize}
 \end{document}

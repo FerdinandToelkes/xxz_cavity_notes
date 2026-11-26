@@ -31,7 +31,7 @@ The local observable is
 In averages involving $O_L$ we only sum over samples with $p(n,x)>0$, which ensures that the ratio of wave functions is well defined. These are the standard VMC expressions with the configuration label $x$ replaced by $(n,x)$.
 
 
-What now, if we suspect that only $\mathcal O(10)$ photon-number states have non-zero probability?
+What now, if we suspect that only $\mathcal O(10)$ photon-number states have an appreciable probability?
 Why should we sample of $n$, when we could just perform the complete sums over $n$?
 Let's do exactly that and see how this affects the normal VMC workflow. 
 Define the unnormalized weight
@@ -56,7 +56,7 @@ where $x_i\sim p(x)$. The newly introduced local observable, also called local e
 \widetilde O_L(x)=\sum_{n=0}^{d_b - 1} p(n|x) O_L(n,x) = \sum_{n=0}^{d_b - 1}
 \frac{|\psi(n,x)|^2}{w(x)} O_L(n,x),
 \] 
-with $n$ such that $\psi(n,x) \neq 0$\footnote{As we also have to compute the force and the quantum geometric tensor, we will still have to compute terms where $\psi(n,x) \neq 0$.}. We have therefore shown how we can compute quantum averages \emph{given} that we can sample from $p(x)$. Let's look at an easy example, namely the local estimator of $O = a^\dagger a$:
+with $n$ such that $\psi(n,x) \neq 0$\footnote{As we also have to compute the force and the quantum geometric tensor, we will still have to compute terms where $\psi_\alpha(n,x) \neq 0$.}. We have therefore shown how we can compute quantum averages \emph{given} that we can sample from $p(x)$. Let's look at an easy example, namely the local estimator of $O = a^\dagger a$:
 \begin{equation*}
     O_L(n,x) = \sum_{n',x'}\mel{n,x}{a^\dagger a}{n',x'}
 \frac{\psi(n',x')}{\psi(n,x)} =  \sum_{n',x'} n \, \delta_{n,n'}\delta_{x,x'}
@@ -117,37 +117,37 @@ f_k
     \bigl(O_k(n,x) - \overline{O}_k\bigr)
     p_\alpha(n,x)
 \right] \\
-&= -2\operatorname{Re}\!\left[
+&= -2N\operatorname{Re}\!\left[
     \sum_{n,x}
     p(x)\,p(n \mid x)\,
     e_L^{*}(n,x)
-    \Delta J_k(n,x)
+    J_k(n,x)
 \right] \\
-&= -2\operatorname{Re}\!\left[
+&= -2N\operatorname{Re}\!\left[
     \sum_x p(x)
     \left(
         \sum_{n=0}^{d_b-1}
         \frac{\lvert \psi(n,x) \rvert^2}{w(x)}
         e_L^{*}(n,x)
-        \Delta J_k(n,x)
+        J_k(n,x)
     \right)
 \right] \\
-&\approx \frac{-2}{N} \Real \left[ 
+&\approx -2 \Real \left[ 
     \sum_{i=1}^N
         \sum_{n=0}^{d_b-1}
         p(n|x_i)
         e_L^{*}(n,x_i)
-        \Delta J_k(n,x_i)
+         J_k(n,x_i)
     \right] ,
 \end{align*}
 with the centered quantity
 \[
-\Delta J_k(n,x) = O_k(n,x) - \overline{O}_k.
+J_k(n,x) = \frac{1}{\sqrt{N}} (O_k(n,x) - \overline{O}_k).
 \]
 The force might contain contributions from terms where $\psi_\alpha(n,x_i) = 0$, because it does not imply $\partial_{\alpha_k} \psi_\alpha(n,x_i) = 0$ (just plug in all definitions to verify). The estimate expectation value for the $O$ matrix takes the form
 \begin{align*}
     \overline{O}_k &= \sum_{n,x} p(n,x) O_k(n,x) \\
-    &\approx \frac{1}{N} \sum_{i=0}^N \sum_{n=0}^{d_b-1}p(n|x_i) O_k(n,x_i).
+    &\approx \frac{1}{N} \sum_{i=1}^N \sum_{n=0}^{d_b-1}p(n|x_i) O_k(n,x_i).
 \end{align*}
 
 \paragraph{Stochastic reconfiguration}
@@ -160,7 +160,7 @@ which gives the parameter update, written in matrix form, as
 \[
 \delta \bm W = \bm S^{-1} \bm F,
 \]
-with \(\delta W_{k'} = 2\mu\,\delta\alpha_{k'}\). The $\bm S$ matrix is called the quantum geometric tensor and for real parameters $\alpha_k$ it reads (see equation (6.36))
+with \(\delta W_{k'} = 2\mu\,\delta\alpha_{k'} \equiv \epsilon \, \delta\alpha_{k'} \). The $\bm S$ matrix is called the quantum geometric tensor and for real parameters $\alpha_k$ it reads (see equation (6.36))
 \begin{align*}
 S_{k,k'}
 &= \operatorname{Re}\!\left[
@@ -177,11 +177,11 @@ S_{k,k'}
     \bigl(O_k(n,x) - \overline{O}_k\bigr)^{*}
     \bigl(O_{k'}(n,x) - \overline{O}_{k'}\bigr)
 \right] \\
-&\approx \frac{1}{N} \operatorname{Re}\!\left[
+&\approx \operatorname{Re}\!\left[
     \sum_{i=1}^N
     \sum_n p(n | x_i)\,
-    \Delta J_k(n,x_i)^*
-    \Delta J_{k'}(n,x_i)
+     J_k(n,x_i)^*
+     J_{k'}(n,x_i)
 \right],
 \end{align*}
 where we have also used, that $\bra{n,x} \hat O_k \ket{n',x'} = \delta_{n,n'} \delta_{x,x'} O_k(n,x)$.

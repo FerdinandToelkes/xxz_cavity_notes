@@ -1,0 +1,137 @@
+\documentclass[../../main.tex]{subfiles}
+\begin{document}
+
+\section{The Jordan Wigner transformation and the connection to the XXZ Hamiltonian}
+
+Remember, once again:
+\begin{align}
+    H = & -t \sum_{j=1}^{L}
+      \left(
+        e^{i\frac{g}{\sqrt{L}}(a^\dagger+a)} c_j^\dagger c_{j+1}
+        + e^{-i\frac{g}{\sqrt{L}}(a^\dagger+a)} c_{j+1}^\dagger c_j
+      \right) \\
+      &+ U \sum_{j=1}^{L} (n_j-\frac 12) (n_{j+1}- \frac 12) 
+      + \Omega a^\dagger a   
+\end{align}
+The Jordan-Wigner mapping can be defined as (see ITensors)
+  \[
+  \begin{aligned}
+    c_j &= Z_1 Z_2 \cdots Z_{j-1}\,a_j, &
+    c_j^\dagger &= a_j^\dagger Z_{j-1}\cdots Z_2 Z_1, \\
+    Z_j &= (-1)^{n_j} = 1-2n_j,
+  \end{aligned}
+  \]
+  such that
+  \[
+    [Z_i,Z_j]=0 \quad \forall\,i,j,
+    \qquad [Z_i,a_j^{(\dagger)}]=0 \quad \forall\,j\ne i
+    \quad \& \quad Z_i^2=\mathds{1} .
+  \]
+We can use this to show for $1\leq i < L$ (see ITensor)
+\begin{align}
+c_i^\dagger c_{i+1}+c_{i+1}^\dagger c_i
+    &= a_i^\dagger a_{i+1}+a_i a_{i+1}^\dagger
+    = a_i^\dagger a_{i+1}+a_{i+1}^\dagger a_i \\
+c_j^\dagger c_i
+    &= a_i Z_{i+1}\cdots Z_{j-1}\,a_j^\dagger
+    \qquad \text{for } i<j
+    \quad \text{(e.g. } c_L^\dagger c_1\text{)} \\
+c_i^\dagger c_i &= a_i^\dagger a_i .
+\end{align}
+
+
+The hops over the boundary \(c_L^\dagger c_1\) \& \(c_1^\dagger c_L\)
+  can actually be written in a much simpler form
+
+\begin{claim} In a fixed particle sector, we have
+\(c_L^\dagger c_1 = (-1)^{N_f-1} a_L^\dagger a_1\)
+and \(c_1^\dagger c_L = (-1)^{N_f-1} a_1^\dagger a_L\).
+\end{claim}
+
+\begin{claimproof}
+Assume state \(\ket{\psi}\) with site \(1\) occ. \& site \(L\) is empty
+since
+\[
+a_1 \overbrace{Z_2 \cdots Z_{L-1}}^{\text{don't change occup.}}
+a_L^\dagger \ket{\psi}=0
+\]
+if site \(L\) is occupied or site \(1\) is empty. Write
+\(\ket{\psi}=\ket{n_1=1,n_L=0}\)
+
+We always look at a system with a constant number of fermions since
+\([\hat{H},\hat{N}_f]=0\). For the state \(\ket{n_1=1,n_L=0}\), this implies
+\(\sum_{i=2}^{L-1} n_i=N_f-1\) and thus
+\begin{align}
+&a_1 Z_2 \cdots Z_{L-1}\,a_L^\dagger
+                \ket{n_1=1,n_L=0} \\
+&\qquad = a_1 (-1)^{n_2} \cdots (-1)^{n_{L-1}}
+                \ket{n_1=1,n_L=1} \\
+&\qquad \overset{[n_i,n_j]=0}{=}
+            a_1 (-1)^{\sum_{i=2}^{L-1} n_i}
+                \ket{n_1=1,n_L=1} \\
+&\qquad = (-1)^{N_f-1} \ket{n_1=0,n_L=1} .
+\end{align}
+This finally gives
+\begin{align}
+ c_L^\dagger c_1
+    &= a_1 Z_2 \cdots Z_{L-1}\,a_L^\dagger
+    = (-1)^{N_f-1} a_1 a_L^\dagger
+    = (-1)^{N_f-1} a_L^\dagger a_1
+\end{align}
+and $c_1^\dagger c_L= (-1)^{N_f-1} a_1^\dagger a_L$ via conjugation.
+\end{claimproof}
+
+
+We identify (see The Jordan-Wigner transformation for spinless Fermions)
+\[
+\hat{a}_j=\hat{S}_j^-, \quad \hat{a}_j^\dagger=\hat{S}_j^+
+\quad \& \quad
+\hat{n}_j=\hat{S}_j^z+\frac12=\frac12\bigl(\sigma_j^z+1\bigr)
+\]
+as well as \(n_j=0,1\) with \(n_j=\downarrow,\uparrow\), e.g.
+\[
+a_3^\dagger\ket{0}
+= S_3^+\ket{\downarrow\downarrow\downarrow}
+= \ket{\downarrow\downarrow\uparrow} .
+\]
+Thus, we can rewrite
+\begin{align}
+H \overset{\mathrm{JWT}}{=}
+    &-t\sum_{j=1}^{L-1} e^{i\frac{g}{\sqrt{L}}(a^\dagger+a)}
+                S_j^+ S_{j+1}^- + \mathrm{H.c.} 
+    + U\sum_{j=1}^{L} S_j^z S_{j+1}^z \\
+    & - t\,e^{i\frac{g}{\sqrt{L}}(a^\dagger+a)}(-1)^{N_f-1}
+                S_L^+ S_1^- + \mathrm{H.c.} + \Omega a^\dagger a 
+\end{align}
+with 
+\[
+\left[S_i^{(\pm)},S_j^{(\pm)}\right]=0 \quad \forall\,i,j
+\quad \& \quad
+[S_i^-,S_j^+]= -2\delta_{i,j} S_i^z .
+\]
+Thus, the Hamiltonian can be defined via the JWT as a bosonic mode
+(\textquotedblleft at site zero\textquotedblright) and a chain of spins-\(1/2\) at sites \(1\) to \(L\). To avoid a twofold ground state degeneracy\footnote{see for example the paper \emph{Ground State Degeneracy of Interacting Spinless Fermions} by Wei at al..}, we will work only with an even number of fermions, and hence 
+\[
+H =
+    -t\sum_{j=1}^{L} e^{i\frac{g}{\sqrt{L}}(a^\dagger+a)}
+                S_j^+ S_{j+1}^- + \mathrm{H.c.} 
+    + U\sum_{j=1}^{L} S_j^z S_{j+1}^z  + \Omega a^\dagger a ,
+\]
+due to $(-1)^{N_f -1}=1$. At half-filling, this reduces exactly to the XXZ model if one neglects the photon sector completely, basically setting $g=0$,
+\begin{align*}
+    H &= 
+    \sum_{j=1}^{L} \left[ -t \left( S_j^+ S_{j+1}^- + S_{j+1}^+ S_{j}^- \right) 
+    + U S_j^z S_{j+1}^z \right] \\
+    &= \sum_{j=1}^{L} J_{xy} \left( S_j^x S_{j+1}^x + S_{j}^y S_{j+1}^y \right) 
+    + J_z S_j^z S_{j+1}^z ,
+\end{align*}
+with $J_{xy} = -2t$, $J_z=U$ and $S_\text{tot}^z=0$.
+
+\paragraph{References}
+\begin{itemize}
+    \item \emph{Fermions and Jordan-Wigner String} - ITensor C\texttt{++} Documentation,
+    \item \emph{Introduction to Many-Body Physics}, Chapter 4.1 - Piers Coleman,
+    \item F. Tölkes, \emph{The Jordan-Wigner mapping for spinless Fermions}, in Physics Reference Notes, https://github.com/FerdinandToelkes/physics-notes, 25 November 2026.
+\end{itemize}
+
+\end{document}

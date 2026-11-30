@@ -15,7 +15,7 @@ The sums run over the states of the Hilbert spaces with dimensions $d_b = \dim \
 For this coupled setup, the expectation value of an observable $O$ in variational Monte Carlo (VMC) is given by
 \[
 \langle O\rangle=\frac{\mel{\psi}{O}{\psi}}{\braket{\psi}{\psi}}
-=\sum_{n,x}p(n,x)\,O_L(n,x)
+=\sum_{\substack{n,x \\ \psi(n,x)\neq 0}}p(n,x)\,O_L(n,x)
 \approx\frac{1}{N}\sum_{i=1}^{N}O_L(n_i,x_i)
 \]
 where $(n_i,x_i)$ are sampled from the probability distribution
@@ -23,7 +23,7 @@ where $(n_i,x_i)$ are sampled from the probability distribution
 p(n,x)=\frac{|\psi(n,x)|^2}{Z}, 
 \qquad Z = \sum_{n',x'}|\psi(n',x')|^2, \qquad \sum_{n,x}p(n,x)=1 .
 \end{equation*}
-The local observable is
+Note, that since we multiplied by $\psi(n,x)/\psi(n,x)$, we can only sum over $n,x$ for which $\psi(n,x) \neq 0$. The local observable is
 \begin{equation*}
     O_L(n,x)=\sum_{n',x'}\mel{n,x}{O}{n',x'}
 \frac{\psi(n',x')}{\psi(n,x)}.
@@ -32,34 +32,34 @@ In averages involving $O_L$ we only sum over samples with $p(n,x)>0$, which ensu
 
 
 What now, if we suspect that only $\mathcal O(10)$ photon-number states have an appreciable probability?
-Why should we sample of $n$, when we could just perform the complete sums over $n$?
+Why should we sample $n$, when we could just perform the complete sums over $n$?
 Let's do exactly that and see how this affects the normal VMC workflow. 
 Define the unnormalized weight
 \begin{equation*}
     w(x) = \sum_n |\psi(n,x)|^2,
 \end{equation*}
 and use it to rewrite $p(n,x)=p(x)\,p(n| x)$ with
-\begin{align*}
+\begin{align}
 p(x)&=\sum_{n=0}^{d_b - 1} p(n,x) = \frac{w(x)}{Z}, \\
-p(n| x)&=\frac{p(n,x)}{\sum_n p(n,x)} = \frac{|\psi(n,x)|^2/Z}{w(x)/Z} = \frac{|\psi(n,x)|^2}{w(x)}.
-\end{align*}
+p(n| x)&=\frac{p(n,x)}{\sum_n p(n,x)} = \frac{|\psi(n,x)|^2/Z}{w(x)/Z} = \frac{|\psi(n,x)|^2}{w(x)}. \label{eq:full_summation_conditional_probability}
+\end{align}
 Here $p(x)$ is the marginal probability of the matter configuration $x$. The conditional probability $p(n| x)$ is only defined for non-zero $p(x)$, which holds for every sampled $x$ (otherwise it could not have been sampled).
 We can now rewrite the expectation value as follows
 \begin{align*}
-\langle O\rangle&=\sum_{n,x}p(n,x)\,O_L(n,x)
-=\sum_{n,x}p(x)\,p(n| x)\,O_L(n,x)\\
-&=\sum_x p(x)\,\widetilde O_L(x)
+\langle O\rangle&=\sum_{\substack{n,x \\ \psi(n,x)\neq 0}}p(n,x)\,O_L(n,x)
+=\sum_{\substack{n,x \\ \psi(n,x)\neq 0}}p(x)\,p(n| x)\,O_L(n,x)\\
+&=\sum_{\substack{x \\ w(x)> 0}} p(x)\,\widetilde O_L(x)
 \approx\frac{1}{N}\sum_{i=1}^{N}\widetilde O_L(x_i),
 \end{align*}
 where $x_i\sim p(x)$. The newly introduced local observable, also called local estimator, reads
 \begin{align}
     \widetilde O_L(x)
-    &=\sum_{n=0}^{d_b - 1} p(n|x) O_L(n,x) = \sum_{n=0}^{d_b - 1}
+    &=\sum_{\substack{n=0 \\ \psi(n,x)\neq 0}}^{d_b - 1} p(n|x) O_L(n,x) = \sum_{\substack{n=0 \\ \psi(n,x)\neq 0}}^{d_b - 1}
 \frac{|\psi(n,x)|^2}{w(x)} O_L(n,x) \\
-&= \sum_{n=0}^{d_b - 1} \frac{\psi(n,x)^*}{w(x)} \sum_{n',x'}\mel{n,x}{O}{n',x'}
+&= \sum_{\substack{n=0 \\ w(x)> 0}}^{d_b - 1} \frac{\psi(n,x)^*}{w(x)} \sum_{n',x'}\mel{n,x}{O}{n',x'}
 \psi(n',x'),
 \end{align}
-with $n$ such that $\psi(n,x) \neq 0$\footnote{As we also have to compute the force and the quantum geometric tensor, we will still have to compute terms where $\psi_\alpha(n,x) \neq 0$.}. We have therefore shown how we can compute quantum averages \emph{given} that we can sample from $p(x)$. Let's look at an easy example, namely the local estimator of $O = a^\dagger a$:
+with $n$ such that $\psi(n,x) \neq 0$\footnote{Terms with $\psi_\alpha(n,x) = 0$ can still contribute to the force and the quantum geometric tensor through its derivative.} and using \cref{eq:full_summation_conditional_probability}. We have therefore shown how we can compute quantum averages \emph{given} that we can sample from $p(x)$. Let's look at an easy example, namely the local estimator of $O = a^\dagger a$:
 \begin{equation*}
     O_L(n,x) = \sum_{n',x'}\mel{n,x}{a^\dagger a}{n',x'}
 \frac{\psi(n',x')}{\psi(n,x)} =  \sum_{n',x'} n \, \delta_{n,n'}\delta_{x,x'}
@@ -78,23 +78,23 @@ Let us thus continue with examining how we can sample from said distribution. In
 The acceptance probability for a symmetric proposal $x \to x'$ is then
 \begin{equation*}
     A(x \to x') =\min \left\{1, \frac{p(x')}{p(x)} \right\}= \min \left\{1, \frac{w(x')}{w(x)} \right\} .
-\end{equation*} The VMC workflow looks therefore as follows: Given the current configuration $x$ (and $w(x)$), propose a new sample $x'$, for example by flipping one occupation or exchanging the occupations of two randomly chosen sites\footnote{In our case, we only want proposals that leave the total number of particles unchanged.}. Use the ansatz for $\psi(n,x)$ to compute $w(x')$ and accept the proposal with probability $A(x \to x')$. Use the resulting current sample (might be either $x'$ or $x$ again) to compute the local energy $\widetilde{E}_L$. Repeat this $N_{\text{MC}}$ times, estimate the energy and compute the gradients with respect to the model parameters, in order to complete one optimization step. To implement these changes, we have to also check how this affects the form of the energy gradient and the quantum geometric tensor if we want to use stochastic reconfiguration. We will assume real parameters $\alpha_k$ for our variational ansatz $\ket{\psi_\alpha}$, as also done by Becca and Sorella.
+\end{equation*} The VMC workflow looks therefore as follows: Given the current configuration $x$ (and $w(x)$), propose a new sample $x'$, for example by flipping one occupation or exchanging the occupations of two randomly chosen sites\footnote{In our case, we only want proposals that leave the total number of particles unchanged.}. Use the ansatz for $\psi(n,x)$ to compute $w(x')$ and accept the proposal with probability $A(x \to x')$. Use the resulting current sample (might be either $x'$ or $x$ again) to compute the local energy $\widetilde{E}_L$. Repeat this $N$ times, estimate the energy and compute the gradients with respect to the model parameters, in order to complete one optimization step. To implement these changes, we have to also check how this affects the form of the energy gradient and the quantum geometric tensor if we want to use stochastic reconfiguration. We will assume real parameters $\alpha_k$ for our variational ansatz $\ket{\psi_\alpha}$, as also done by Becca and Sorella.
 
 \paragraph{Energy gradient}
 In equation (6.21) of the book by Becca and Sorella, the negative gradient, i.e. the force, is given as 
 \begin{align*}
 f_k
 &= -\frac{\partial E}{\partial \alpha_k} \\
-&= -2\operatorname{Re}\!\left[
+&= -2\Real\!\left[
     \frac{
         \sum_{n,x}
         \langle \psi_\alpha \vert H \vert n,x \rangle
-        \langle n,x \vert (O_k - \overline{O}_k) \vert \psi_\alpha \rangle
+        \langle n,x \vert (\hat O_k - \overline{O}_k) \vert \psi_\alpha \rangle
     }{
         \sum_{n,x} \lvert \psi_\alpha(n,x) \rvert^2
     }
 \right] \\
-&= -2\operatorname{Re}\!\left[
+&= -2\Real\!\left[
     \sum_{n,x}
     \frac{
         e_L^{*}(n,x)
@@ -105,53 +105,56 @@ f_k
     }
 \right],
 \end{align*}
-with 
-\begin{align*}
+with $e_L(n,x) \equiv O_L(n,x)|_{O=H}$ and
+\begin{align}
 O_k(n,x)
 = \frac{\partial \ln \psi_\alpha(n,x)}{\partial \alpha_k}, 
-\qquad \overline{O}_k = \frac{\mel{\psi_\alpha}{O_k}{\psi_\alpha}}{\braket{\psi_\alpha}{\psi_\alpha}}.
-\end{align*}
-Here, we have again replaced $x$ by $n,x$ and we once again use the factoring of the probability $p(n,x)=p(x)p(n|x)$ to rewrite 
-\begin{align*}
+\qquad \overline{O}_k = \frac{\mel{\psi_\alpha}{O_k}{\psi_\alpha}}{\braket{\psi_\alpha}{\psi_\alpha}}. \label{eq:full_summation_definition_o_operators}
+\end{align}
+Here, we have again replaced $x$ by $n,x$. The force might contain contributions from terms where $\psi_\alpha(n,x_i) = 0$, because it does not imply $\partial_{\alpha_k} \psi_\alpha(n,x) = 0$ \textbf{but we cannot compute them, since we will never sample $x$ such that $\psi(n,x)=0$}. 
+
+We once again use the factoring of the probability $p(n,x)=p(x)p(n|x)$ and \cref{eq:full_summation_conditional_probability,eq:full_summation_definition_o_operators} to rewrite 
+\begin{align}
 f_k
-&= -2\operatorname{Re}\!\left[
+&= -2\Real\!\left[
     \sum_{n,x}
     e_L^{*}(n,x)
-    \bigl(O_k(n,x) - \overline{O}_k\bigr)
+    \left(O_k(n,x) - \overline{O}_k\right)
     p_\alpha(n,x)
-\right] \\
-&= -2\sqrt{N}\operatorname{Re}\!\left[
+\right] \notag \\
+&= -2\Real\!\left[
     \sum_{n,x}
     p(x)
     e_L^{*}(n,x)
-    J_k(n,x) p(n \mid x)
-\right] \\
-&= -2\sqrt{N}\operatorname{Re}\!\left[
+    \left(O_k(n,x) - \overline{O}_k\right) p(n | x)
+\right] \notag \\
+&= -2\Real\!\left[
     \sum_x p(x)
     \left(
         \sum_{n=0}^{d_b-1}
-        e_L^{*}(n,x)
-        J_k(n,x)
-        \frac{\lvert \psi(n,x) \rvert^2}{w(x)}
+        \left(O_k(n,x) - \overline{O}_k\right)
+        \frac{\psi(n,x)}{w(x)}
+        \sum_{n',x'} \mel{n,x}{H}{n',x'}^* \psi(n', x')^*
     \right)
-\right] \\
-&\approx -2 \Real \left[ 
+\right] \notag \\
+&\approx -\frac 2N \Real\!\left[
     \sum_{i=1}^N
         \sum_{n=0}^{d_b-1}
-        e_L^{*}(n,x_i)
-        J_k(n,x_i)
-        p(n|x_i)
-    \right] ,
-\end{align*}
-with the centered quantity
-\[
-J_k(n,x) = \frac{1}{\sqrt{N}} (O_k(n,x) - \overline{O}_k).
-\]
-The force might contain contributions from terms where $\psi_\alpha(n,x_i) = 0$, because it does not imply $\partial_{\alpha_k} \psi_\alpha(n,x_i) = 0$ (just plug in all definitions to verify). The estimate expectation value for the $O$ matrix takes the form
+        C_k(n,x_i)^*
+        \sum_{n',x'} \frac{\mel{n,x_i}{H}{n',x'}}{\sqrt{w(x_i)}}  \psi(n', x')
+\right] , \label{eq:full_bosonic_summation_force_estimator}
+\end{align}
+using that $\Real{xy^*} = \Real{x^*y}$ and with the centered quantity
+\begin{equation}
+C_k(n,x) = \frac{\partial_{\alpha_k}\psi_\alpha(n,x)
+          -\overline{O}_k\psi_\alpha(n,x)}{\sqrt{w(x)}}. \label{eq:full_bosonic_summation_centered_tangent}
+\end{equation}
+The sample estimate of $\overline O_k$ takes the form
 \begin{align*}
-    \overline{O}_k &= \sum_{n,x} p(n,x) O_k(n,x) \\
-    &\approx \frac{1}{N} \sum_{i=1}^N \sum_{n=0}^{d_b-1}p(n|x_i) O_k(n,x_i).
+    \overline{O}_k &= \sum_{n,x} p(n,x) O_k(n,x) = \frac 1Z \sum_{n,x} \psi(n,x)^* \,\partial_{\alpha_k}\psi_\alpha(n,x_i) \\
+    &\approx \frac{1}{N} \sum_{i=1}^N \sum_{n=0}^{d_b-1}\frac{\psi(n,x_i)^* \, \partial_{\alpha_k}\psi_\alpha(n,x_i)}{w(x_i)}
 \end{align*}
+using \cref{eq:full_summation_conditional_probability,eq:full_summation_definition_o_operators}. The expression in the first line shows that terms with $w(x)=0$ do not have any contribution since $\psi(n,x)^*$ will also be zero then.
 
 \paragraph{Stochastic reconfiguration}
 Becca and Sorella derive the parameter update $\delta \alpha_k$ to be (see equation (6.38))
@@ -160,36 +163,66 @@ Becca and Sorella derive the parameter update $\delta \alpha_k$ to be (see equat
 = \frac{f_k}{2\mu},
 \]
 which gives the parameter update, written in matrix form, as 
-\[
-\delta \bm W = \bm S^{-1} \bm F,
-\]
-with \(\delta W_{k'} = 2\mu\,\delta\alpha_{k'} \equiv \epsilon \, \delta\alpha_{k'} \). The $\bm S$ matrix is called the quantum geometric tensor and for real parameters $\alpha_k$ it reads (see equation (6.36))
+\begin{equation}
+    \delta \bm W = \bm S^{-1} \bm F, \label{eq:full_bosonic_summation_sr}
+\end{equation}
+with \(\delta W_{k'} = 2\mu\,\delta\alpha_{k'} \equiv \epsilon \, \delta\alpha_{k'} \) if $\bm S$ is invertible. The $\bm S$ matrix is called the quantum geometric tensor and for real parameters $\alpha_k$ it reads (see equation (6.36))
 \begin{align*}
 S_{k,k'}
-&= \operatorname{Re}\!\left[
-    \langle v_{k,\alpha} \mid v_{k',\alpha} \rangle
-\right] \\
-&\overset{(6.14,15)}{=} \operatorname{Re}\!\left[
+&= \Real\!\left[
+    \langle v_{k,\alpha} | v_{k',\alpha} \rangle
+\right] \notag \\
+&\overset{(6.14,15)}{=} \Real\!\left[
     \frac{\langle \psi_\alpha \rvert}{\lVert \psi_\alpha \rVert}
     \bigl(\hat{O}_k^\dagger - \overline{O}_k^{*}\bigr)
     \bigl(\hat{O}_{k'} - \overline{O}_{k'}\bigr)
     \frac{\lvert \psi_\alpha \rangle}{\lVert \psi_\alpha \rVert}
-\right] \\
-&= \operatorname{Re}\!\left[
+\right] \notag \\
+&= \Real\!\left[
     \sum_{n,x} p(n,x)\,
     \bigl(O_k(n,x) - \overline{O}_k\bigr)^{*}
     \bigl(O_{k'}(n,x) - \overline{O}_{k'}\bigr)
-\right] \\
-&\approx \operatorname{Re}\!\left[
+\right] \notag \\
+&\approx \frac 1N \Real\!\left[
     \sum_{i=1}^N
-    \sum_n p(n | x_i)\,
-     J_k(n,x_i)^*
-     J_{k'}(n,x_i)
-\right],
+    \sum_{n=0}^{d_b-1} C_k(n,x_i)^* C_{k'}(n,x_i)
+\right], \label{eq:full_bosonic_summation_sr_estimator}
 \end{align*}
-where we have also used, that $\bra{n,x} \hat O_k \ket{n',x'} = \delta_{n,n'} \delta_{x,x'} O_k(n,x)$.
+where we have employed \cref{eq:full_bosonic_summation_centered_tangent} and also that $\bra{n,x} \hat O_k \ket{n',x'} = \delta_{n,n'} \delta_{x,x'} O_k(n,x)$. Now, terms with $w(x)=0$ could contribute via the derivative but they cannot be sampled.
 
-\subsection{Implementation notes}
+\paragraph{Addendum: SR and MinSR}
+When sampling from the full Hilbert space, the estimators of the force and the quantum metric $\bm S$ can be written as (see equations (6.21) and (6.40) in the book for real parameters) 
+\begin{align}
+    \widehat f_k &= -2\Real \left[ \frac{1}{N_s} 
+    \sum_{i=1}^{N_s} \left(O_k(x_i) - \overline{O}_k \right)^* e_L(x_i) \right]
+    \eqcolon -2\Real \left[ \frac{1}{N_s} 
+    \sum_{i=1}^{N_s} J_k(x_i)^* e_L(x_i) \right]\\
+    \widehat S_{k,k'} &= \frac{1}{N_s} \Real\!\left[
+    \sum_{i=1}^{N_s} \left(O_k(x_i) - \overline{O}_k \right)^* \left(O_k(x_i) - \overline{O}_{k'} \right) \right]
+    \eqcolon \Real\!\left[
+    \sum_{i=1}^{N_s} J_k(x_i)^* J_{k'}(x_i)\right].
+\end{align} 
+The $J_k(x_i)$ define a matrix with dimensions number of samples times number of parameters, namely $N_s \times N_p$. We can thus write
+\begin{align}
+    \bm F &= \bm J^T \bm \epsilon \quad : N_p \times 1 \\
+    \bm S &= \bm J^T \bm J \quad : N_p \times N_p,
+\end{align}
+assuming real wave function amplitudes and writing $\bm \epsilon = -2 \bm e_L/ \sqrt{N_s}$. The \cref{eq:full_bosonic_summation_sr} now reads
+\begin{equation*}
+    \delta \bm W 
+    = S^{-1}  \bm J^T \bm \epsilon 
+    = ( \bm J^T \bm J)^{-1}  \bm J^T \bm \epsilon .
+\end{equation*}
+One can now show (see paper by Chen and Heyl) that this can be rewritten as
+\begin{equation}
+    \delta \bm W 
+    = \bm J^T \bm T^{-1} \bm \epsilon \quad \textrm{with } \bm T = \bm J \bm J^T ,
+\end{equation}
+where $\bm T$ is called the neural tangent kernel having dimensions $N_s \times N_s$. Inverting $\bm T$ is thus favorable when $N_p >> N_s$ and doing SR with the neural tangent kernel is refered to as \emph{MinSR}, which was introduced by Chen and Heyl. The complexity of the MinSR step is $\mathcal O(N_p N_s^2 + N_s^3)$. The generalization to the complex case, and more details in general, can be found in their corresponding paper.
+
+When performing a full summation over a part of the Hilbert space, the dimensions of the different matrices changes, as can be seen in \cref{eq:full_bosonic_summation_sr_estimator}, which in matrix form reads $\bm S = \Real \bm C^\dagger \bm C$. The $C$ matrix has now dimensions $(N_s \cdot d_b) \times (N_s \cdot d_b)$, i.e. for the same number of samples $N_s$, it has now $d_b^2$ times the elements than before. Therefore, the optimization using MinSR also becomes a lot more expensive.   
+
+\subsection{Implementation notes (Codex explains codex code)}
 \paragraph{Derivative of the scaled Slater amplitude}
 
 The coupled Slater backflow ansatz has amplitude
@@ -197,13 +230,13 @@ The coupled Slater backflow ansatz has amplitude
     \psi_\alpha(n,x) = e^{\ell_\alpha(n,x)} \det A_\alpha(n,x),
 \]
 where \(A_\alpha\) is the Slater matrix and \(\ell_\alpha\) is the complex
-log output amplitude from the photon head. We are writing everything in the log factors, since it is the convention used by NetKet. For a sampled \(x\) with \(w(x)>0\), we use
-\[
+log output amplitude from the photon head. We are writing everything as log factors, to match the convention used by NetKet. For a sampled \(x\) with \(w(x)>0\), we use
+\begin{equation}
     a_\alpha(n,x) = e^b \det A_\alpha(n,x)
     = \frac{\psi_\alpha(n,x)}{\sqrt{w(x)}},
     \qquad
     b = \ell_\alpha(n,x) - \frac{1}{2}\log w(x).
-\]
+\end{equation}
 We evaluate \(w(x)\) at the sampling parameters and hold it fixed when
 differentiating. In the forward evaluation, we add \(b\) to
 \(\log|\det A_\alpha|\) before exponentiating and apply the determinant's
@@ -232,11 +265,8 @@ singular values in decreasing order. Starting from the invertible case,
           d_1, \dots, d_{N_f}
       \right) U^\dagger,
 \]
-with $d_i = \prod_{j\neq i} \sigma_j$. The \(i\)-th diagonal product comes from \(\det(\Sigma)/\sigma_i\).
-Since the cofactors are continuous in \(A\), the product form extends
-to zero singular values. At a simple node, i.e. the smalles singular value \(\sigma_{N_f}\to0\), while
-the other singular values stay positive. Only the final diagonal
-product survives, and \(a\dot b=0\). Hence
+with $d_i = \prod_{j\neq i} \sigma_j$. The \(i\)-th diagonal product comes from \(\det(\Sigma)/\sigma_i\). At a simple node, i.e. the smallest singular value \(\sigma_{N_f}\to0\), while the others stay positive. Only the final diagonal
+product survives, and \(a\dot b=0\) because the determinant is zero. Hence
 \[
     \dot a
     = e^b \det(U)\det(V^\dagger)
@@ -255,21 +285,94 @@ and \(S_{k,k'}\) is
 \[
     \partial_{\alpha_k}a_\alpha - \overline O_k a_\alpha
     = \frac{\partial_{\alpha_k}\psi_\alpha
-            - \overline O_k\psi_\alpha}{\sqrt{w(x)}},
+            - \overline O_k\psi_\alpha}{\sqrt{w(x)}} = C_k.
 \]
-which originates from $(O_k(n,x) - \overline{O}_k)p(n|x)$.
-On the nonzero support this equals \(\sqrt{N} a_\alpha J_k\). The
-amplitude form also covers individual photon nodes at a sampled \(x\),
+The amplitude form also covers individual photon nodes at a sampled \(x\),
 where the centering term vanishes and
 \(\partial_{\alpha_k}\psi_\alpha\) can still contribute.
 
 
-\paragraph{Summary}
+\paragraph{Photon-summed SR in the implementation}
+
+At fixed parameters $\alpha$, let $x_i$ denote the matter configurations
+in the batch and let $q_i$ be their normalized weights. For $N$ draws
+from $p(x)$ we use $q_i=1/N$ per draw. When enumerating the support of
+$p(x)$, we use $q_i=w(x_i)/Z$. Each $q_i$ applies to every photon level
+at $x_i$.
+
+The arrays \texttt{a} and \texttt{b} in the code contain $a_\alpha(n,x_i)$
+and $h_\alpha(n,x_i)$, respectively, where
+\begin{align*}
+    a_\alpha(n,x_i)&=\frac{\psi_\alpha(n,x_i)}{\sqrt{w(x_i)}}, \\
+    h_\alpha(n,x_i)&= \frac{\mel{n,x_i}{H}{\psi_\alpha}}{\sqrt{w(x_i)}}
+    =\sum_{n',x'} \frac{\mel{n,x_i}{H}{n',x'}}{\sqrt{w(x_i)}} \psi_\alpha(n',x').
+\end{align*}
+The force estimator shown in \cref{eq:full_bosonic_summation_force_estimator} therefore reads
+\begin{equation*}
+    f_k \approx -\frac 2N \Real\!\left[
+    \sum_{i=1}^N
+        \sum_{n=0}^{d_b-1}
+        C_k(n,x_i)^*
+        h_\alpha(n,x_i)
+\right].
+\end{equation*}
+With $w(x_i)$ held fixed, the batch estimate of the overlap is
+\[
+    \overline O_k
+    =\sum_{i,n}q_i\,a_\alpha(n,x_i)^*
+         \partial_{\alpha_k}a_\alpha(n,x_i).
+\]
+This is the value of $\overline O_k$ used in
+$C_k(n,x_i)$ from \cref{eq:full_bosonic_summation_centered_tangent}.
+
+For a real parameter direction $\bm v$, \texttt{amplitude\_jvp(v)}
+evaluates the directional derivative
+$\dot a(n,x_i)=\sum_k v_k\partial_{\alpha_k}a_\alpha(n,x_i)$.
+The code then computes one complex overlap for the entire batch
+and uses it to center the derivative.
+\begin{align*}
+    \texttt{overlap}
+    &=\sum_{i,n}q_i\,a_\alpha(n,x_i)^*\dot a(n,x_i)
+     =\sum_k v_k\overline O_k,\\
+    \dot a(n,x_i)-\texttt{overlap}\,a_\alpha(n,x_i)
+    &=\sum_k v_k C_k(n,x_i).
+\end{align*}
+
+Write $\mathcal R(z)=(\Real z,\operatorname{Im}z)$ for stacking
+the real and imaginary parts. The call \texttt{centered\_jvp(v)}
+implements the real linear map $T$ with entries
+\[
+    (T\bm v)_{i,n}
+    =\mathcal R\!\left(\sqrt{q_i}\,\sum_k v_k C_k(n,x_i)\right).
+\]
+Because $\mathcal R(z)\cdot\mathcal R(y)=\Real(z^*y)$, the transpose
+provided by \texttt{jax.linear\_transpose} gives
+\begin{align*}
+    \bm F &=-2T^{\mathsf T}\mathcal R(\sqrt q\,h_\alpha),
+    & f_k &=-2\Real\sum_{i,n}q_i\,C_k(n,x_i)^*h_\alpha(n,x_i),\\
+    \bm S &=T^{\mathsf T}T,
+    & S_{k,k'} &=\Real\sum_{i,n}q_i\,C_k(n,x_i)^*C_{k'}(n,x_i).
+\end{align*}
+Both factors in each inner product carry $\sqrt{q_i}$, giving the
+matter weight $q_i$. For sampled batches this recovers the $1/N$
+in the force and metric above.
+
+The function \texttt{shifted\_metric(v)} applies
+$T^{\mathsf T}(T\bm v)+\lambda\bm v$. Conjugate gradients uses this
+function to solve
+\[
+    (\bm S+\lambda I)\,\delta\bm W=\bm F,
+    \qquad \lambda=\texttt{diag\_shift}.
+\]
+The code checks convergence using the norm of
+$(\bm S+\lambda I)\,\delta\bm W-\bm F$.
 
 \paragraph{References}
 \begin{itemize}
-\item F.\ Becca \& S.\ Sorella, \emph{Quantum Monte Carlo Approaches for
-      Correlated Systems}.
+    \item F.\ Becca \& S.\ Sorella, \emph{Quantum Monte Carlo Approaches for
+    Correlated Systems}.
+    \item Chen, A. \& Heyl, M. \emph{Empowering deep neural quantum states through efficient optimization}. (2024).
+
 \end{itemize}
 
 \end{document}

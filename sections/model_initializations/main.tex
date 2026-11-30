@@ -42,26 +42,26 @@ n_j n_{j+1}
     + n_{j+1} \langle n_j \rangle
     - \langle n_j \rangle \langle n_{j+1} \rangle ,
 \end{align*}
-where we applied the common mean field assumption of vanishing fluctuations $\delta n_j \,\delta n_{j+1} \approx 0$ in the last line. The centered version of interaction term therefore is
+where we applied the common mean field assumption of vanishing fluctuations $\delta n_j \,\delta n_{j+1} \approx 0$ in the last line. Write $\rho_j = \langle n_j \rangle \in \mathbb R$. The centered version of interaction term therefore is
 \begin{align*}
 \left(n_j - \frac{1}{2}\right)
 \left(n_{j+1} - \frac{1}{2}\right)
  &= n_j n_{j+1}
     - \frac{1}{2}\bigl(n_j + n_{j+1}\bigr) + \frac{1}{4} \\
  &\approx
-    n_j \left(\langle n_{j+1} \rangle - \frac{1}{2}\right)
-    + n_{j+1} \left(\langle n_j \rangle - \frac{1}{2}\right)
-    + \frac{1}{4} - \langle n_j \rangle \langle n_{j+1} \rangle .
+    n_j \left(\rho_{j+1} - \frac{1}{2}\right)
+    + n_{j+1} \left(\rho_{j} - \frac{1}{2}\right)
+    + \frac{1}{4} - \rho_{j} \rho_{j+1} .
 \end{align*}
 
 \begin{align*}
 H_{U} &= U \sum_{j=1}^{L}
     \left(n_j - \frac{1}{2}\right) \left(n_{j+1} - \frac{1}{2}\right) \\
-    &\approx U \sum_{j=1}^{L} n_j \left(\langle n_{j+1} \rangle - \frac{1}{2}\right)
-    + n_{j+1} \left(\langle n_j \rangle - \frac{1}{2}\right)
-    + \frac{1}{4} - \langle n_j \rangle \langle n_{j+1} \rangle \\
-    &= U \sum_{j=1}^{L} \left[ n_j \left(\langle n_{j+1} \rangle - \langle n_{j-1} \rangle - 1\right) 
-    + \frac{1}{4} - \langle n_j \rangle \langle n_{j+1} \rangle \right] \equiv H_{U, \textrm{MF}}
+    &\approx U \sum_{j=1}^{L} n_j \left(\rho_{j+1} - \frac{1}{2}\right)
+    + n_{j+1} \left(\rho_{j} - \frac{1}{2}\right)
+    + \frac{1}{4} - \rho_{j} \rho_{j+1} \\
+    &= U \sum_{j=1}^{L} \left[ n_j \left(\rho_{j+1} - \rho_{j-1} - 1\right) 
+    + \frac{1}{4} - \rho_{j} \rho_{j+1} \right] \equiv H_{U, \textrm{MF}}
 \end{align*}
 
 
@@ -119,28 +119,99 @@ and
 \end{align*}
 with $t_{\mathrm{eff}} \equiv t\gamma e^{i\beta}$\footnote{One can see that the definition (A.43) by Passetti is thus inconsistent.}.
 
-
-Combine both mean field terms into one Hamiltonian yields
+\subsubsection{Combined mean field}
+Combining both mean field terms into one Hamiltonian yields
 \begin{align*}
     H_{\mathrm{MF}}
     &= H_{t,\mathrm{MF}} + H_{U,\mathrm{MF}} + \Omega a^\dagger a \\
     &= \sum_{j=1}^L \bigl(t_{\mathrm{eff}}\,c_j^\dagger c_{j+1}
                         + \mathrm{H.c.}\bigr) 
-        + U \left[ c^\dagger_j c_j \left(\langle n_{j+1} \rangle - \langle n_{j-1} \rangle - 1\right) 
-    + \frac{1}{4} - \langle n_j \rangle \langle n_{j+1} \rangle \right] \\
+        + U \left[ c^\dagger_j c_j \left(\rho_{j+1} - \rho_{j-1} - 1\right) 
+    + \frac{1}{4} - \rho_{j} \rho_{j+1} \right] \\
     &\quad
         + \Omega a^\dagger a
-        - 2t\kappa \cos\bigl(\tilde{g}(a+a^\dagger)+\chi\bigr) \\
-    &\quad
-        + 2t\kappa\gamma \cos(\beta+\chi)
+        - 2t\kappa \cos\bigl(\tilde{g}(a+a^\dagger)+\chi\bigr) 
+        + 2t\kappa\gamma \cos(\beta+\chi) \\
+    &= H_{f, \mathrm{MF}} + H_{b, \mathrm{MF}} + 2t\kappa\gamma \cos(\beta+\chi).
 \end{align*}
+One has thus one quadratic number conserving Hamiltonian that only acts on fermions and one Hamiltonian acting on the bosons which has to be solved via exact diagonalization. This is possible, since the dimension of the relevant bosonic Hilbert space is at the most of the order of one thousand, if only one mode is involved. The last term acts trivially on both Hilbert spaces and thus
+\begin{equation*}
+    E_\mathrm{MF} = E_{f, \mathrm{MF}} + E_{b, \mathrm{MF}} + 2t\kappa\gamma \cos(\beta+\chi).
+\end{equation*} 
+
+\paragraph{Implementation}
 
 
-\subsection{Solution of the U=0 chain}
+
+\subsection{Solution of the \texorpdfstring{\(U=0\)}{U=0} chain}
+Let's take a look at how Eckhardt et al. solved the problem for $U=0$. I will follow their reasoning and annotate equations, that can be found directly in their paper with the starting letter 'E', i.e. $(\textrm{E}.38)$ refers to equation 38 of their manusscript. They start by transforming the Hamiltonian to quasi momentum space
+\begin{align}
+    H
+    &= \omega_0 \left(\hat a^\dagger \hat a + \tfrac12\right)
+       - \sum_{j=1}^{L} \left[
+           t e^{i \frac{g}{\sqrt{L}}(\hat a^\dagger+\hat a)} \hat c_{j}^\dagger \hat c_{j+1}
+           + \mathrm{h.c.}
+       \right]
+       \tag{E.1}\label{eq:cavity-tight-binding-real-space} \\
+    &= \omega_0 \left(\hat a^\dagger \hat a + \tfrac12\right)
+       + \cos\!\left(\frac{g}{\sqrt{L}}(\hat a+\hat a^\dagger)\right)\mathcal{T}
+       + \sin\!\left(\frac{g}{\sqrt{L}}(\hat a+\hat a^\dagger)\right)\mathcal{J}
+       \tag{E.2}\label{eq:cavity-tight-binding-kinetic-current}
+\end{align}
+with
+\begin{equation}
+    \begin{aligned}
+        \mathcal{T}
+        &\coloneqq \sum_k -2t\cos(k)\,\hat c_k^\dagger \hat c_k
+         \eqqcolon \sum_k \varepsilon_k \hat n_k \\
+        \mathcal{J}
+        &\coloneqq \sum_k 2t\sin(k)\,\hat c_k^\dagger \hat c_k
+         \eqqcolon \sum_k v_k \hat n_k
+    \end{aligned}
+    \tag{E.3}\label{eq:cavity-tight-binding-kinetic-current-operators}
+\end{equation}
+using \(\hat c_j^\dagger = \frac{1}{\sqrt{L}}\sum_k e^{-i k j} \hat c_k^\dagger\)
+where \(k = \frac{2\pi m}{L}\), \(m = 0,\ldots,L-1\).
+
+The dispersion relation for the non-interacting case (also \(g=0\)) is
+\(\varepsilon(k) = -2t\cos(k)\) and therefore the group velocity is
+\(v_g(k) = \frac{\partial\varepsilon(k)}{\partial k} = 2t\sin(k)\).
+Therefore, \(\mathcal{T}\) is the kinetic energy and \(\mathcal{J}\) the
+current operator (in the paper's convention \(e=1\)).
+
+From \cref{eq:cavity-tight-binding-kinetic-current,eq:cavity-tight-binding-kinetic-current-operators}
+we can directly see, that \([\hat{n}_k,\hat{H}]=0,\) for all $k$ and hence also \([\hat{\rho},\hat{H}]=0\), with the electronic density operator
+\(\hat{\rho}=\frac{1}{L}\sum_k\hat{n}_k\).
+
+We thus get an eigenstate of the electronic part of the Hamiltonian by
+choosing which \(N_f = \rho\cdot L\) momentum states to fill for some fixed density
+\(\rho\) (for example, \(\rho=\tfrac12\) at half-filling).
+We call that state \(\ket{\psi_T}_f\) and
+\[
+    T_{\psi_T} = \mel{\psi_T}{\mathcal{T}}{\psi_T}_f = \sum_k \epsilon_k n_k,
+    \qquad
+    J_{\psi_T} = \mel{\psi_T}{\mathcal{J}}{\psi_T}_f = \sum_k v_k  n_k.
+\]
+This leads to the purely bosonic problem
+\begin{equation}
+    H_{\psi_T}
+    = \omega_0 \left(\hat a^\dagger \hat a + \tfrac12\right)
+      + \cos\!\left(\frac{g}{\sqrt{L}}(\hat a^\dagger+\hat a)\right) T_{\psi_T}
+      + \sin\!\left(\frac{g}{\sqrt{L}}(\hat a^\dagger+\hat a)\right) J_{\psi_T} ,
+    \tag{E.38}\label{eq:cavity-tight-binding-bosonic-sector} 
+\end{equation}
+which we can now easily solve in a truncated Hilbert space for instance with exact diagonalization. For each trial vector, we
+compute \(T(\bm n)=\sum_k\varepsilon_k n_k\) and \(J(\bm n)=\sum_k v_k n_k\),
+insert them into \eqref{eq:cavity-tight-binding-bosonic-sector} to form
+\(H(\bm n)\), and return its lowest eigenvalue \(E(\bm n)\). The authors’ code uses the gradient-based constrained optimizer SLSQP to minimize this function subject to $0\leq n_k\leq1$ and $\sum_k n_k = N_f$.\footnote{See \href{https://github.com/ce335805/comeChainComeShine/blob/0ae83db1c14b20c30e4cb24d8016519be42586d9/arb_order/arbOrder.py}{the
+authors' implementation of \texttt{findGS}}.}  One can also allow fractional occupations during the optimization, where we refer to D.~P.~Bertsekas book,
+\emph{Convex Optimization Theory}, around Proposition~2.4.1, for more details.
+
 
 \paragraph{References}
 \begin{itemize}
     \item Passetti et al. \emph{Cavity Light-Matter Entanglement through Quantum Fluctuations}. Phys. Rev. Lett. 131, 023601 (2023).
     \item Eckhardt et al. \emph{Quantum Floquet engineering with an exactly solvable tight-binding chain in a cavity}. Commun Phys 5, 122 (2022).
 \end{itemize}
+
 \end{document}

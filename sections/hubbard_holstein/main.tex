@@ -1,0 +1,516 @@
+\documentclass[../../main.tex]{subfiles}
+
+\begin{document}
+
+\paragraph{Abstract}
+We want do VMC in a more approriate basis for the bosonic part. To do VMC, we need to know how to compute the expectation value of the energy, its derivative with respect to the parameters of the variational ansatz and how to construct do stochastic reconfiguration in an efficient way.  
+
+\subsection{Conditional state and sampling}
+\label{sec:state}
+
+Let \(s=(n_{1\uparrow}, n_{1\downarrow} \dots, n_{L\downarrow})\) be a fermionic Fock configuration and let
+\(\psi_f(s)\) be its Slater, backflow, or other variational amplitude. For
+\(N\) bosonic modes and \(K\) packets, define the conditional bosonic state
+\begin{align}
+ \ket{\phi_s} &= \sum_{k=1}^K W_k(s)\ket{G_k(s)}, &
+ \ket{G_k(s)} &= \bigotimes_{i=1}^{N}\ket{G_{i,k}(s)}, \label{eq:packets}\\
+ Z_s &= \braket{\phi_s}{\phi_s}, &
+ \ket{\chi_s} &= Z_s^{-1/2}\ket{\phi_s}. \label{eq:normalized-conditional}
+\end{align}
+The \(\ket{G_{i,k}}\) are normalized Gaussian states, such as for example coherent or coherent squeezed states. The product over sites is a tensor product within one packet. The superposition can correlate different phonon modes.
+
+The normalized conditional states give the following expression for the
+full trial state and its sampling measure
+\begin{equation}
+ \ket{\Psi}=\sum_s \psi_f(s) \ket{s}\otimes\ket{\chi_s}, \qquad 
+ \mathcal{N}=\langle\Psi|\Psi\rangle=\sum_s |\psi_f(s)|^2,\qquad
+ p(s)=\frac{|\psi_f(s)|^2}{\mathcal{N}}.
+ \label{eq:hubbard_holstein-factored-ansatz-normalized}
+\end{equation}
+When working with an unnormalized bosonic state, we have
+\begin{equation}
+    \ket{\Psi}=\sum_s \psi_f(s) \ket{s}\otimes\ket{\phi_s}, \qquad 
+    \mathcal{N}=\langle\Psi|\Psi\rangle=\sum_s Z_s |\psi_f(s)|^2,\qquad
+    p(s)=\frac{Z_s |\psi_f(s)|^2}{\mathcal{N}} .
+    \label{eq:hubbard_holstein-factored-ansatz-unnormalized}
+\end{equation}
+
+\subsection{Matrix elements in coherent and Gaussian state basis}
+
+\subsubsection{Overlap of single-mode coherent states}
+\label{sec:coh}
+
+For one mode, write
+\(\ket{\alpha}=D(\alpha)\ket{0}\), with
+\(D(\alpha)=\exp(\alpha b^\dagger-\alpha^* b)\) and $b\ket{\alpha}=\alpha\ket{\alpha}$. Using the 
+Baker-Campbell-Hausdorff identity gives
+\begin{equation}
+    \ket{\alpha}=e^{-|\alpha|^2/2}e^{\alpha b^\dagger}\ket 0. \label{eq:hubbard_holstein-coherent-state-disentangled}
+\end{equation}
+Contracting the two exponentials yields
+\begin{align}
+    h_{LR}&\equiv\braket{\alpha_L}{\alpha_R}\notag\\
+    &=\exp\!\left[-\tfrac12(|\alpha_L|^2+|\alpha_R|^2)\right]
+      \mel{0}{e^{\alpha_L^*b}e^{\alpha_R b^\dagger}}{0}\notag\\
+    &=\exp\!\left[-\tfrac12(|\alpha_L|^2+|\alpha_R|^2)\right]
+    \sum_{n,n'}\frac{(\alpha_L^*)^n}{n!}\frac{(\alpha_R)^{n'}}{n'!}
+      \mel{0}{b^n(b^\dagger)^{n'}}{0}\notag\\
+    &=\exp\!\left[-\tfrac12(|\alpha_L|^2+|\alpha_R|^2)\right]
+    \sum_{n,n'}\frac{(\alpha_L^*)^n(\alpha_R)^{n'}}{n!\,n'!}
+       \sqrt{n!}\sqrt{n'!}\,\delta_{nn'}\notag\\
+    &=\exp\!\left[-\tfrac12(|\alpha_L|^2+|\alpha_R|^2)+\alpha_L^*\alpha_R\right].
+    \label{eq:hubbard_holstein-coherent_state_overlap}
+\end{align}
+Applying
+\(b\ket{\alpha}=\alpha\ket{\alpha}\) and its adjoint gives every normally
+ordered matrix element \cite{glauber1963}
+\begin{equation}
+    \mel{\alpha_L}{(b^\dagger)^m(b)^n}{\alpha_R}
+    =h_{LR}(\alpha_L^*)^m(\alpha_R)^n \label{eq:hubbard_holstein-general-operator-coherent-overlap}
+\end{equation}
+and thus $\mel{\alpha_L}{b^\dagger b}{\alpha_R}=h_{LR}\alpha_L^* \alpha_R$ and $\mel{\alpha_L}{b^\dagger + b}{\alpha_R}=h_{LR}(\alpha_L^* + \alpha_R)$. 
+
+
+
+\subsubsection{A general single-mode Gaussian state}
+
+A general Gaussian state can be written for example as a coherent squeezed state, i.e. for a single-mode \(\ket G=D(\alpha)S(\zeta)\ket0\) with the squeezing parameter \(\zeta=r e^{i\vartheta}\) and the displacement \(\alpha\).
+The squeezing operator is given as
+\[
+    S(\zeta)=\exp\!\left[\tfrac12\bigl(\zeta^*b^2-\zeta(b^\dagger)^2\bigr)\right].
+\]
+Note, that \(D(\alpha)S(\zeta)=S(\zeta)S^\dagger(\zeta)D(\alpha)S(\zeta)
+=S(\zeta)D(\gamma)\) with \(\gamma=\alpha\cosh r+\alpha^*e^{i\theta}\sinh r\). A general Gaussian state can thus equivalently be described by a squeezed coherent state. We will work with coherent squeezed state since their expectation values for $b$ and $b^\dagger b$ take a simpler form than for squeezed coherent states (TODO:ref).
+The disentangled version of the squeezing reads
+\[
+S(\zeta)=e^{\frac q2(b^\dagger)^2}
+      e^{-\log(\cosh r)(b^\dagger b+\frac12)}e^{-\frac{q^*}2 b^2} , \qquad  q=-e^{i\vartheta}\tanh r,
+\]
+as shown in \cref{app:hubbard_holstein-disentangle-squeezing}. Hence,
+\begin{align*}
+    S(\zeta)\ket0
+    &=\exp\!\left[-\tfrac12\log(\cosh r)\right]e^{\frac q2(b^\dagger)^2}\ket0\\
+    &=(\cosh r)^{-1/2}e^{\frac q2(b^\dagger)^2}\ket0.
+\end{align*}
+Due to \(D(\alpha)b^\dagger D^\dagger(\alpha)=b^\dagger-\alpha^*\) (TODO:ref), it follows that
+\(De^{\frac q2(b^\dagger)^2}D^\dagger=e^{\frac q2(b^\dagger-\alpha^*)^2}\) and therefore a general displaced squeezed state reads
+\begin{align}
+    \ket G &=D(\alpha)S(\zeta)\ket0 \notag \\
+    &=D(\alpha)e^{\frac q2(b^\dagger)^2}D^\dagger(\alpha)D(\alpha)
+      (\cosh r)^{-1/2}\ket0 \notag \\
+    &=(\cosh r)^{-1/2}e^{\frac q2(b^\dagger-\alpha^*)^2}\ket\alpha \notag \\
+    &=(\cosh r)^{-1/2}e^{\frac q2(b^\dagger-\alpha^*)^2} e^{-\frac 12 |\alpha|^2} e^{\alpha b^\dagger}\ket 0 \notag \\
+    &=(\cosh r)^{-1/2}\exp\!\left[-|\alpha|^2/2+\tfrac q2(\alpha^*)^2\right]
+      \exp\!\left[\beta b^\dagger+\tfrac12 q(b^\dagger)^2\right]\ket0 \notag \\
+    &=c\exp\!\left[\beta b^\dagger+\tfrac12 q(b^\dagger)^2\right]\ket0, \label{eq:hubbard_holstein-gaussian-state}
+\end{align}
+using \cref{eq:hubbard_holstein-coherent-state-disentangled} and defining 
+\begin{equation*}
+    \beta=\alpha-q\alpha^*, \qquad c=\frac{\exp[-|\alpha|^2/2+q(\alpha^*)^2/2]}{\sqrt{\cosh r}}.
+\end{equation*}
+
+
+\subsubsection{Overlap of single-mode displaced squeezed packets}
+\label{sec:hubbard_holstein-gaussian-overlap}
+
+Set \(x=\beta_L^*\), \(y=\beta_R\), and \(d=1-q_L^*q_R\).
+We prove in \cref{app:hubbard_holstein-gaussian_overlap} that the single-mode overlap has the form
+\begin{equation}
+ h_{LR}=\braket{G_L}{G_R}=c_L^*c_R\,F(x,y),\qquad
+ F(x,y)=\frac{1}{\sqrt{d}}\,
+ \exp\!\left[\frac{xy+\tfrac12 q_R x^2+\tfrac12 q_L^*y^2}{d}\right].
+ \label{eq:hubbard_holstein-gaussian-overlap}
+\end{equation}
+The square root is continued from \(d=1\). For finite squeezing
+\(|q_{L,R}|<1\), so \(d\) lies in the right half-plane. (TODO: is this necessary info?)
+
+With \(F(x,y)\) given, we can easily determine different overlaps as
+\begin{align*}
+    \frac{\mel{G_L}{b+b^\dagger}{G_R}}{h_{LR}}
+    &=h_{LR}^{-1}(\partial_x+\partial_y)\braket{G_L}{G_R}
+      =\frac{(\partial_x +\partial_y )F}{F}\\
+    &=(\partial_x\log +\partial_y\log )F
+    =u+v,
+\end{align*}
+where (see \cref{app:hubbard_holstein-gaussian_overlap})
+\begin{align}
+    u\equiv\partial_x\log F &= \frac{y+q_Rx}{d},
+    \label{eq:packet-overlap-log-derivative-x}\\
+    v\equiv\partial_y\log F &= \frac{x+q_L^*y}{d}.
+    \label{eq:packet-overlap-log-derivative-y}
+\end{align}
+Furthermore,
+\begin{align*}
+    \frac{\mel{G_L}{b^\dagger b}{G_R}}{h_{LR}}
+    &=\frac{\mel{G_L}{bb^\dagger-1}{G_R}}{h_{LR}}
+      =\frac{\partial_x\partial_y F}{F}-1\\
+    &=\frac{\partial_x}{F}\left(\frac{x+q_L^*y}{d}F\right)-1\\
+    &=\frac1F\,\frac1d\,F+\frac{x+q_L^*y}{d}\,
+      \partial_x \log F - 1\\
+    &=\frac{1-d}{d}+uv=uv+\frac{q_L^*q_R}{d}.
+\end{align*}
+At coincident packets, \(h_{LL}=1\) due to normalization, \(u=\alpha\), \(v=\alpha^*\), and
+\(\langle b^\dagger b\rangle=|\alpha|^2+\sinh^2 r\).
+Setting \(r=0\) recovers \cref{eq:hubbard_holstein-coherent_state_overlap,eq:hubbard_holstein-general-operator-coherent-overlap} for these
+operators.
+
+This trick can, at least not straightforwardly, be applied to find the matrix
+elements of the Peierls phase in the two basis.
+
+
+\paragraph*{Overlap elements for the Peierls phase}
+
+Note that the Peierls phase \(e^{i g(a+a^\dagger)}=D(i g)\) with \(g\in\mathbb R\) is a
+displacement operator. The coherent state matrix elements are thus  
+\begin{align*}
+    \Rightarrow\quad\mel{\alpha_L}{D(i g)}{\alpha_R}
+    &=e^{-\frac12|i g|^2}\mel{\alpha_L}{e^{i g a^\dagger}e^{-(i g)^*a}}{\alpha_R}\\
+    &=e^{-\frac12|g|^2}
+      \left(\bra{\alpha_L}\sum_{n,n'=0}^\infty\frac{(i g)^n}{n!}(a^\dagger)^n\right)
+      \left(\frac{(i g)^{n'}}{n'!}(a)^{n'}\ket{\alpha_R}\right)\\
+    &=e^{-|g|^2/2}\mel{\alpha_L}{e^{i g\alpha_L^*}e^{i g\alpha_R}}{\alpha_R}\\
+    &=\exp\!\left[-\frac{|g|^2}{2}+i g(\alpha_L^*+\alpha_R)+\alpha_L^*\alpha_R
+       -\tfrac12(|\alpha_L|^2+|\alpha_R|^2)\right]\\
+    &=\exp\!\left[-\frac{|g|^2}{2}+i g(\alpha_L^*+\alpha_R)\right]
+      \braket{\alpha_L}{\alpha_R}, 
+\end{align*}
+where we used \cref{eq:hubbard_holstein-coherent_state_overlap} in the fourth line. 
+
+Using that \(D(\alpha)D(\beta)
+=\exp\!\left[\tfrac12(\alpha\beta^*-\alpha^*\beta)\right]D(\alpha+\beta)\) (TODO ref), we find
+\begin{align*}
+    D(i g)\ket{G_R}
+    &=D(i g)D(\alpha_R)S(\zeta_R)\ket0\\
+    &=e^{i g\Real\alpha_R} D(\alpha_R+i g)S(\zeta_R)\ket0 .
+\end{align*}
+The gaussian state matrix elements read therefore
+\begin{equation}
+    \mel{G_L}{D(i g)}{G_R}=e^{i g\Real\alpha_R}
+    h_{LR}(\alpha_L,\alpha_R',\zeta_L,\zeta_R),
+\end{equation}
+with $\alpha_R'=\alpha_R+i g$.
+
+\subsection{Operator kernels}
+\label{subsec:hubbard_holstein-operator-kernels}
+Before we examine how the local energy is given for the factored ansatz, we introduce some usefull notation. For a bosonic operator \(B\), introduce the matrix and scalar kernels
+\begin{align}
+ [G_B(s,s')]_{\ell k} &= \mel{G_\ell(s)}{B}{G_k(s')},\\
+ K_B(s,s') &= W(s)^\dagger G_B(s,s')W(s'), &
+ C_B(s,s') &= \frac{K_B(s,s')}{\sqrt{Z_s Z_{s'}}},
+ \label{eq:hubbard_holstein-kernels}
+\end{align}
+and write \(G\), \(K_{\id}\), and \(C\) when \(B=\id\). In particular,
+\begin{align*}
+    \braket{\phi_s}{\phi_{s'}}
+        &= \sum_{k,k'}W_k^*(s)W_{k'}(s')\braket{G_k(s)}{G_{k'}(s')}\\
+        &= \sum_{k,k'}W_k^*(s)[G(s,s')]_{k,k'} W_{k'}(s')\\
+        &= W^\dagger(s)G(s,s')W(s')=K_{\id}(s,s'),
+\end{align*}
+such that $K_{\id}(s, s) = Z_s$ and
+\begin{equation}
+    C(s,s')
+    = (Z_s Z_{s'})^{-1/2}K_{\id}(s,s')
+    =(Z_s Z_{s'})^{-1/2}\braket{\phi_s}{\phi_{s'}}
+    = \braket{\chi_s}{\chi_{s'}}. \label{eq:hubbard_holstein-c-scalar-kernel-id}
+\end{equation}
+
+The same-configuration matrix \(G(s,s)_{lk} = \braket{G_l(s)}{G_k(s)}\) is a Gram matrix and as such hermitian and positive-semidefinite. Since the bosonic states \(\ket{G_{i,k}}\) are taken to be normalized, the Gram matrix has only ones on its diagonal. The cross-configuration matrix
+satisfies \(G(s',s)=G(s,s')^\dagger\), which follows from the definition of the inner product. For an operator acting on one site,
+the tensor product gives
+\begin{equation}
+ [G_{B_i}(s,s')]_{\ell k}
+ =\mel{G_{i,\ell}(s)}{B_i}{G_{i,k}(s')}
+   \prod_{j\ne i}\braket{G_{j,\ell}(s)}{G_{j,k}(s')}.
+\end{equation}
+
+\subsection{The variational energy and other observables}
+\label{subsec:hubbard_holstein-the-energy}
+Finally, after having suffered through all the computations of different overlaps, the journey to find the expression of the local energy for our factored ansatz is a relatively short one. This is where the fun begins. 
+
+
+The Hubbard-Holstein Hamiltonian is given as
+\begin{align}
+  \hat H &= -t \sum_{\langle i,j \rangle, \sigma} (\hat c_{i \sigma}^\dagger \hat c_{j \sigma} + H.c.) + U \sum_i \hat n_{i\downarrow}\hat n_{i \uparrow} + \omega \sum_i \hat b_i^\dagger \hat b_i + g \sum_i \hat n_i (\hat b_i^\dagger + \hat b_i)  \label{eq:hubbard_holstein_hamiltonian} \\
+  &= \hat H_t + \hat H_U + \hat H_\omega + \hat H_g. \notag
+\end{align} 
+We denote \(T_{ss'}=\mel{s}{\hat H_t}{s'}\), \(d_i(s)=n_{i\uparrow}(s)n_{i\downarrow}(s)\) and
+\(n_i(s)=n_{i\uparrow}(s)+n_{i\downarrow}(s)\). As an operator on phonons,
+the block \(H_{ss'}=\mel{s}{H}{s'}\) is
+\begin{equation}
+ \hat H_{ss'}=T_{ss'}\id+\delta_{ss'}
+ \sum_i\left[U d_i(s)\id+\omega_0 \hat b_i^\dagger \hat b_i+
+               g n_i(s)(\hat b_i+\hat b_i^\dagger)\right].
+ \label{eq:hubbard_holstein-hamiltonian-photon-block}
+\end{equation}
+The variational energy, for an unnormalized bosonic state $\ket{\phi_s}$, is given as 
+\begin{align*}
+    E &= \frac{\mel{\Psi}{\hat H}{\Psi}}{\braket{\Psi}{\Psi}} 
+    = \frac{\sum_{s,s'}\psi_f(s)^* \psi_f(s') \bra{\phi_s} \bra{s} \hat H \ket{s'} \ket{\phi_{s'}}}{\sum_{s'}|\psi_f(s')|^2} \\
+    &= \mathcal N^{-1} \sum_{s,s'}\psi_f(s)^* \psi_f(s') \bra{\phi_s} \hat H_{ss'} \ket{\phi_{s'}}. \\
+\end{align*}
+The hopping term is
+\begin{align*}
+    E_\textrm{hop} &= \mathcal N^{-1} \sum_{s,s'}\psi_f(s)^* \psi_f(s') T_{ss'} \braket{\phi_s}{\phi_{s'}} \\
+    &=  \sum_{\substack{s \\ \psi(s)\neq 0}} \frac{|\psi_f(s)|^2 Z_s}{\mathcal N^{-1}} \sum_{s'} \frac{\psi_f(s')}{\psi_f(s) Z_s} T_{ss'} C(s,s') Z_s^{\frac12}Z_{s'}^{\frac12} \\
+    &=  \sum_{\substack{s \\ \psi(s)\neq 0}} p(s) \sum_{s'} \frac{\psi_f(s') \, Z_{s'}^{\frac12}}{\psi_f(s) \, Z_s^{\frac12}} \, T_{ss'} \, C(s,s') ,
+\end{align*}
+where we used \cref{eq:hubbard_holstein-c-scalar-kernel-id}. We will never encounter samples $s_i$ such that $\psi(s)\neq 0$ when estimating the energy since we will never sample such terms\footnote{These terms can have a non-zero contribution when computing the energy gradient or the $S$ matrix for stochastic reconfiguration. But we simply cannot draw such samples from $p(s)$.}. The rest of the terms are diagonal in the fermionic basis and read
+\begin{align*}
+    E_\textrm{ph}
+    &= \mathcal N^{-1} \sum_{s} |\psi_f(s)|^2 \sum_i \left[ 
+        U d_i(s) \braket{\phi_s}{\phi_{s}}
+        +\omega_0 \mel{\phi_s}{\hat b_i^\dagger \hat b_i}{\phi_{s}}
+        +g n_i(s)\mel{\phi_s}{\hat b_i+\hat b_i^\dagger}{\phi_{s}} \right] \\
+    &= \sum_{s} \frac{p(s)}{Z_s} \sum_i \left[ 
+        U d_i(s) Z_s
+        +\omega_0 C_{b_i^\dagger b_i}(s,s)Z_s
+        +g n_i(s)C_{b_i+ b_i^\dagger}(s,s)Z_s \right] \\
+    &= \sum_{s} p(s) \sum_i \left[ 
+        U d_i(s) 
+        +\omega_0 C_{b_i^\dagger b_i}(s,s)
+        +g n_i(s)C_{b_i+ b_i^\dagger}(s,s) \right]
+\end{align*}
+where we used \cref{eq:hubbard_holstein-factored-ansatz-unnormalized,eq:hubbard_holstein-c-scalar-kernel-id,eq:hubbard_holstein-kernels}. The full energy is hence given as
+\begin{align}
+    E &= \E_p[E_{\mathrm{loc}}(s)], \qquad \textrm{with} \notag \\
+    E_{\mathrm{loc}}(s) &= \sum_{s'} \frac{\psi_f(s') Z_{s'}^{\frac12}}{\psi_f(s) Z_s^{\frac12}}\, T_{ss'}\, C(s,s')
+      + \sum_i\!\left[
+        U d_i(s)+\omega_0 C_{b_i^\dagger b_i}(s,s)
+        +g n_i(s) C_{b_i+b_i^\dagger}(s,s)\right].
+\end{align}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{thebibliography}{9}
+
+\bibitem{glauber1963}
+R.~J. Glauber, \emph{Coherent and Incoherent States of the Radiation Field},
+Phys.\ Rev.\ \textbf{131}, 2766 (1963).
+\href{https://doi.org/10.1103/PhysRev.131.2766}{DOI}.
+
+\bibitem{chen2024}
+A. Chen and M. Heyl, \emph{Empowering deep neural quantum states through
+efficient optimization}, Nat.\ Phys.\ \textbf{20}, 1476--1481 (2024).
+\href{https://doi.org/10.1038/s41567-024-02566-1}{DOI}.
+
+\bibitem{hastings2010}
+M.~B. Hastings, I. Gonz\'alez, A.~B. Kallin, and R.~G. Melko,
+\emph{Measuring Renyi entanglement entropy in quantum Monte Carlo
+simulations}, Phys.\ Rev.\ Lett.\ \textbf{104}, 157201 (2010).
+\href{https://doi.org/10.1103/PhysRevLett.104.157201}{DOI}.
+
+\bibitem{john2021}
+T.~C. John and K.~R. Parthasarathy,
+\emph{A common parametrization for finite mode Gaussian states, their
+symmetries, and associated contractions with some applications},
+J.\ Math.\ Phys.\ \textbf{62}, 022102 (2021).
+\href{https://arxiv.org/abs/1911.06555}{arXiv:1911.06555}.
+
+\bibitem{cataudella2004}
+V. Cataudella, G. De Filippis, F. Martone, and C.~A. Perroni,
+\emph{Variational approach to the optimized phonon technique for
+electron-phonon problems}, Phys.\ Rev.\ B \textbf{70}, 193105 (2004).
+\href{https://doi.org/10.1103/PhysRevB.70.193105}{DOI}.
+
+\bibitem{bera2014}
+S. Bera, A. Nazir, A.~W. Chin, H.~U. Baranger, and S. Florens,
+\emph{Generalized multipolaron expansion for the spin-boson model:
+Environmental entanglement and the biased two-state system},
+Phys.\ Rev.\ B \textbf{90}, 075110 (2014).
+\href{https://doi.org/10.1103/PhysRevB.90.075110}{DOI}.
+
+\bibitem{walsh2026}
+C.~M. Walsh, I. Boettcher, and F. Marsiglio,
+\emph{Coherent-state ansatz for the Holstein polaron in one and two
+dimensions} (2026).
+\href{https://arxiv.org/html/2603.07290v1}{arXiv:2603.07290v1}.
+
+\bibitem{ohgoe2014}
+T. Ohgoe and M. Imada, \emph{Variational Monte Carlo method for
+electron-phonon coupled systems}, Phys.\ Rev.\ B \textbf{89}, 195139 (2014).
+\href{https://doi.org/10.1103/PhysRevB.89.195139}{DOI}.
+
+\bibitem{mahajan2025}
+A. Mahajan, P.~J. Robinson, J. Lee, and D.~R. Reichman,
+\emph{Structure and dynamics of electron-phonon coupled systems using
+neural quantum states}, Phys.\ Rev.\ B \textbf{112}, 184310 (2025).
+\href{https://doi.org/10.1103/p8qz-p45d}{DOI}.
+
+\end{thebibliography}
+
+\clearpage
+\appendix
+
+\subsection{Disentangling the squeezing operator}
+\label[appendix]{app:hubbard_holstein-disentangle-squeezing}
+
+Set
+\[
+    K_+=\tfrac12(b^\dagger)^2,\quad K_-=\tfrac12 b^2
+    ,\quad K_0=(b^\dagger b+\tfrac12)\tfrac12.
+\]
+Their commutation algebra, using the bosonic commutation relation, is given by
+\begin{align*}
+    [K_+,K_-]
+    &=\tfrac14[b^\dagger b^\dagger,bb]
+     =\tfrac14\bigl([b^\dagger b^\dagger,b]b+b[b^\dagger b^\dagger,b]\bigr)\\
+    &=\tfrac14\bigl(b^\dagger[b^\dagger,b]b+[b^\dagger,b]b^\dagger b
+           +bb^\dagger[b^\dagger,b]+b[b^\dagger,b]b^\dagger\bigr)\\
+    &=-\tfrac14(2b^\dagger b+2bb^\dagger)
+      =-\tfrac12\bigl(b^\dagger b+(1+b^\dagger b)\bigr)\\
+    &=-(b^\dagger b+\tfrac12)=-2K_0,
+\end{align*}
+and
+\begin{align*}
+    [K_0,K_\pm]
+    &=\tfrac14[b^\dagger b+\tfrac12,(b^{(\dagger)})^2]\\
+    &=\tfrac14\bigl(b^\dagger[b,(b^{(\dagger)})^2]
+              +[b^\dagger,(b^{(\dagger)})^2]b\bigr)\\
+    &=\tfrac14\begin{cases}
+        b^\dagger[b,b^\dagger]b^\dagger+b^\dagger b^\dagger[b,b^\dagger]\\
+        [b^\dagger,b]bb+b[b^\dagger,b]b
+      \end{cases}\\
+    &=(\pm1)\tfrac12(b^{(\dagger)})^2=\pm K_\pm.
+\end{align*}
+We note, that these differ only by a minus sign from the spin-\(\tfrac12\) commutation relations. Absorb the minus sign into \(K_-\), we can write these operators with the matrix representation
+\[
+    K_+\to\begin{pmatrix}0&1\\0&0\end{pmatrix},\qquad
+    K_-\to\begin{pmatrix}0&0\\-1&0\end{pmatrix},\qquad
+    K_0\to\tfrac12\begin{pmatrix}1&0\\0&-1\end{pmatrix}
+\]
+and therefore
+\begin{equation*}
+    \zeta^*K_- -\zeta K_+
+       =-\begin{pmatrix}
+        0&\zeta\\
+        \zeta^*&0
+    \end{pmatrix} .
+\end{equation*}
+
+The exponential of that matrix can be determined by employing that \(e^{sM}=\cosh s\,\id+\sinh s\,M\) for \(M^2\), i.e.
+\[
+    S = e^{\zeta^*K_- -\zeta K_+}
+    =\cosh r\,\id+\sinh r
+      \begin{pmatrix}
+        0&-e^{i\vartheta}\\
+        -e^{-i\vartheta}&0
+    \end{pmatrix},
+\]
+with $\zeta=r e^{i\vartheta}$ and $s=r$.
+
+As for the displacement operator, we aim to rewrite the squeezing as a product of exponentials. We can achieve this simply by matching, i.e. Gauss decomposition, which gives
+\begin{align*}
+    e^{uK_+}e^{vK_0}e^{wK_-}
+    &\equiv U\cdot D\cdot L
+    =
+      \begin{pmatrix}1&u\\0&1\end{pmatrix}
+      \begin{pmatrix}e^{v/2}&0\\0&e^{-v/2}\end{pmatrix}
+      \begin{pmatrix}1&0\\-w&1\end{pmatrix}\\
+    &=\begin{pmatrix}1&u\\0&1\end{pmatrix}
+      \begin{pmatrix}e^{v/2}&0\\-we^{-v/2}&e^{-v/2}\end{pmatrix}
+    =\begin{pmatrix}e^{v/2}-uwe^{-v/2}&+ue^{-v/2}\\-we^{-v/2}&e^{-v/2}\end{pmatrix} \\
+    &\overset{!}{=}\begin{pmatrix}
+       \cosh r&-e^{i\vartheta}\sinh r\\-e^{-i\vartheta}\sinh r&\cosh r
+      \end{pmatrix}.
+\end{align*}
+The computation of $e^{uK_+}$ and $e^{wK_-}$ that was used in the second step is, bam bam bam, left as an exercise to the reader. Matching coefficients leads to
+\begin{align*}
+    \quad e^{-v/2}&=\cosh r
+      &&\Leftrightarrow\quad v=-2\log(\cosh r),\\
+    -we^{-v/2}&=-e^{-i\vartheta}\sinh r
+      &&\Leftrightarrow\quad w=e^{-i\vartheta}\tanh r=-q^*,\\
+    ue^{-v/2}&=-e^{i\vartheta}\sinh r
+      &&\Leftrightarrow\quad u=-e^{i\vartheta}\tanh r=q.
+\end{align*}
+The disentangled version of the squeezing operator is hence finally given as
+\[
+    S(\zeta)=e^{\frac q2(b^\dagger)^2}
+      e^{-\log(\cosh r)(b^\dagger b+\frac12)}e^{-\frac{q^*}2 b^2} .
+\]
+
+
+\subsection{Gaussian overlap}
+\label[appendix]{app:hubbard_holstein-gaussian_overlap}
+
+Write \(\ket G=c e^A\ket0\), where
+\(A=\beta b^\dagger+\tfrac12 q(b^\dagger)^2\).
+Since \([b,A]=\beta+qb^\dagger\) commutes with \(A\), we have
+\(b e^A=e^A(b+[b,A])\). Acting on the vacuum gives
+\begin{align}
+    b\ket G &=(\beta+qb^\dagger)\ket G,
+    \tag{\(\star\)}\label{eq:packet-annihilation-on-displaced-squeezed-state}\\
+    bS\ket0 &= qb^\dagger S\ket0 \qquad (\alpha=0).
+    \tag{\(\star_1\)}\label{eq:packet-squeezed-vacuum-annihilation}
+\end{align}
+
+Set \(x=\beta_L^*\), \(y=\beta_R\), and \(d=1-q_L^*q_R\), and
+factor the overlap as 
+\begin{align}
+h_{LR}&= \braket{G_L}{G_R} = c_L^*c_R F(x,y), \qquad \textrm{where} \\
+F(x,y)&=\mel0{
+    e^{xb+\frac12 q_L^* b^2}
+    e^{yb^\dagger+\frac12 q_R(b^\dagger)^2}
+}0 .
+\end{align}
+
+At fixed \(q_L^*,q_R\), differentiating \(F\) with respect to the
+independent variables \(x,y\) yields
+\begin{align*}
+    c_L^*c_R \, \partial_x F(x,y)
+    &=\partial_x\braket{G_L}{G_R}=\mel{G_L}{b}{G_R}\\
+    &\overset{\text{\cref{eq:packet-annihilation-on-displaced-squeezed-state}}}{=}
+      \mel{G_L}{y+q_R b^\dagger}{G_R}=\mel{G_L}{y+q_R\partial_y}{G_R}\\
+    &=c_L^*c_R \, (y+q_R\partial_y)F(x,y)
+\end{align*}
+and analogously \(\partial_y F(x,y)=(x+q_L^*\partial_x)F(x,y)\).
+Rewriting with logarithmic derivatives gives
+\begin{align}
+    u\equiv\partial_x\log F &= \frac{y+q_Rx}{d},
+    \tag{I}\\
+    v\equiv\partial_y\log F &= \frac{x+q_L^*y}{d}.
+    \tag{II}
+\end{align}
+These expressions can be combined into one, by using a total derivative $\mathrm d/\mathrm dt$ and arguments depening on $t$, namely 
+\[
+    \frac{\mathrm d}{\mathrm dt}\log F(tx,ty)
+    =x u(tx,ty)+y v(tx,ty)
+    =\frac{t}{d}\bigl(q_R x^2+2xy+q_L^*y^2\bigr).
+\]
+To obtain the form of $F$, we need only to integrate over $t$ for example from zero to one. At the origin, the vacuum contraction yields
+\begin{align}
+    F(0,0)
+    &=\mel0{\exp\!\left(\tfrac12 q_L^* b^2\right)
+       \exp\!\left(\tfrac12 q_R(b^\dagger)^2\right)}0\notag\\
+    &=\sum_{n,n'=0}^\infty\frac1{n!\,n'!}
+      \left(\tfrac12q_L^*\right)^n\left(\tfrac12q_R\right)^{n'}
+      \sqrt{(2n)!}\sqrt{(2n')!}\,\delta_{n,n'}\notag\\
+    &=\sum_{n=0}^\infty\frac{(2n)!}{(n!)^2}
+       \left(\frac{q_L^*q_R}{4}\right)^n\notag\\
+    &=(1-q_L^*q_R)^{-1/2}=\frac1{\sqrt d}
+      \qquad\text{since }|q_L^*q_R|<1 .
+      \label{eq:packet-overlap-at-origin}
+\end{align}
+Here, we have used the generalized binomial series
+\[
+    (1-w)^{-1/2}=\sum_{n=0}^\infty\binom{-1/2}{n}(-w)^n
+    =\sum_{n=0}^\infty\binom{2n}{n}\left(\frac w4\right)^n,\qquad |w|<1
+\]
+with 
+\begin{align*}
+    \binom{-1/2}{n}
+    &\equiv\frac1{n!}\left(-\tfrac12\left(-\tfrac12-1\right)
+      \cdots\left(-\tfrac12-n+1\right)\right)\\
+    &=\left(-\tfrac12\right)^n\frac1{n!}\bigl(1\cdot3\cdots(2n-1)\bigr)
+      \frac{2\cdot4\cdots 2n}{2^n\cdot n!}
+     =\frac{(-1)^n}{4^n}\frac{(2n)!}{(n!)^2}.
+\end{align*}
+The branch is fixed by \(\sqrt d=1\) at \(q_L^*q_R=0\) (TODO: What does that mean?).
+Integrating from \(t=0\) to \(t=1\) therefore gives
+\begin{equation}
+    F(x,y)=\frac1{\sqrt d}
+        \exp\!\left[\frac{xy+\tfrac12 q_Rx^2+\tfrac12 q_L^*y^2}{d}\right].
+    \label{eq:packet-displaced-squeezed-overlap-function}
+\end{equation}
+
+\end{document}

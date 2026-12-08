@@ -4,6 +4,9 @@
 
 \section{Factored Gaussian state ansatz}
 
+\paragraph{Disclaimer}
+This approach was developed by Louis Sharma, Ahmedeo Shokry and Filippo Vicentini and they have been kind enough to share their work and all their notes with me. Since I am a slow learner, I needed to write these notes down again with more details and in my way. The following pages are exactly that.  
+
 \paragraph{Abstract}
 We want do VMC in a more approriate basis for the bosonic part. To do VMC, we need to know how to compute the expectation value of the energy, its derivative with respect to the parameters of the variational ansatz and how to construct do stochastic reconfiguration in an efficient way.  
 
@@ -16,10 +19,10 @@ Let \(s=(n_{1\uparrow}, n_{1\downarrow}, \dots, n_{L\downarrow})\) be a fermioni
 \begin{align}
  \ket{\phi_x} &= \sum_{k=1}^K W_k(x)\ket{G_k(x)}, &
  \ket{G_k(x)} &= \bigotimes_{i=1}^{N_\textrm{modes}}\ket{G_{i,k}(x)}, \\
- Z_x &= \braket{\phi_x}{\phi_x}, &
+ Z_x &= \braket{\phi_x}{\phi_x} \in \mathbb R_{\geq 0}, &
  \ket{\chi_x} &= Z_x^{-1/2}\ket{\phi_x},
 \end{align}
-for $Z_x \neq 0$. The \(\ket{G_{i,k}}\) are normalized Gaussian states, such as coherent or coherent squeezed states. The product over modes is a tensor product within one packet. The superposition can correlate different phonon modes.
+for $Z_x \neq 0$. The \(\ket{G_{i,k}}\) are \textbf{normalized Gaussian states}, such as coherent or coherent squeezed states. The product over modes is a tensor product within one packet. The superposition can correlate different phonon modes.
 
 The normalized conditional states give the following expression for the
 full trial state and its sampling measure
@@ -236,7 +239,7 @@ such that $K_{\id}(x, x) = Z_x$ and
     = \braket{\chi_x}{\chi_{x'}}. \label{eq:hubbard_holstein-c-scalar-kernel-id}
 \end{equation}
 
-The same-configuration matrix \(G(x,x)_{lk} = \braket{G_l(x)}{G_k(x)}\) is a Gram matrix and as such Hermitian, positive-semidefinite and therefore $Z_x \geq 0$.  Since the bosonic states \(\ket{G_{i,k}}\) are taken to be normalized, the Gram matrix has only ones on its diagonal. The cross-configuration matrix
+The same-configuration matrix \(G(x,x)_{lk} = \braket{G_l(x)}{G_k(x)}\) is a Gram matrix and as such Hermitian, positive-semidefinite and therefore $Z_x \in \mathbb R_{>0}$. Since the bosonic states \(\ket{G_{i,k}}\) are taken to be normalized, the Gram matrix has only ones on its diagonal. The cross-configuration matrix
 satisfies \(G(s',x)=G(x,x')^\dagger\), which follows from the definition of the inner product. 
 
 Let's connect that to all the single-mode computations that we have already performed. Remember that
@@ -451,7 +454,7 @@ differentiating \(\ket{\phi'_x}=\psi_f(x)\ket{\phi_x}\), with both terms dependi
 \begin{align}
     \mathcal N F_\mu
     &=
-    \sum_{x,x'}\mel{\partial_\mu \phi'_x}{M_{xx'}}{\phi_{x'}}
+    \sum_{x,x'}\mel{\partial_\mu \phi_x}{M_{xx'}}{\phi_{x'}}
     \notag\\
     &=
     \sum_{x,x'}(\partial_\mu \psi_f(x))^*\psi_f(x')
@@ -501,7 +504,7 @@ Dividing \cref{eq:hubbard_holstein-factored-force-sector-sum} by \(\mathcal N\) 
     \label{eq:hubbard_holstein-factored-energy-gradient}
 \end{equation}
 The two terms account for the derivatives of \(\psi_f(x)\) and
-\(\ket{\phi_x}\), including when a parameter appears in both. Combined with automatic differentiation, this is everything we need to compute the energy gradient. We will rederive the same formular by introducing some extra notation, that will prove useful when determining the form of the quantum geoemtric tensor. 
+\(\ket{\phi_x}\), including when a parameter appears in both. This formula hence shows nicely how the different parts of our factored ansatz influence the energy gradient. Combined with automatic differentiation, this is everything we need to compute the energy gradient. We will rederive the energy gradient by introducing some extra notation, that will prove useful when determining the form of the quantum geoemtric tensor. TODO: make this better once you understand
 
 
 \subsection{Parallel and orthogonal parts of the bosonic sector tangent}
@@ -516,19 +519,19 @@ On the sampled support, write the bosonic state as
     \ket{\chi_x}=\frac{\ket{\phi_x}}{\sqrt{Z_x}},
     \label{eq:factored-normalized-sector}
 \end{equation}
-such that $\braket{\chi_x}{\chi_x} = 1$.
+such that $\braket{\chi_x}{\chi_x} = 1$. Use $A_x=\psi_f(x)$ in the derivation when working with a normalized bosonic state. 
 
+TODO: Better intro when you understand why this is really done
 It turns out to be useful, to write the the sector tangent as the sum of a vector parallel and one perpendicular to $\ket{\chi_x}$, namely
 \begin{equation*}
     \ket{\partial_\mu \phi'_x} = v_\parallel \ket{\chi_x} + v_\perp \ket{D_\mu(x)}, 
 \end{equation*}
 where \(\braket{\chi_x}{D_\mu(x)}=0\) is ensured by setting
 \begin{align}
-    \ket{D_\mu(x)} &= (\id - \dyad{\chi_x}{\chi_x}) \ket{\partial_\mu \chi_x} \\
-    &= \frac{\ket{\partial_\mu\phi_x}-b_\mu(x)\ket{\phi_x}}
-         {\sqrt{Z_x}}.
+    \ket{D_\mu(x)} &= (\id - \dyad{\chi_x}{\chi_x}) \ket{\partial_\mu \chi_x} 
+    \label{eq:hubbard_holstein-factored-orthogonal-tangent} .
 \end{align}
-We switched, as you probably already noticed, to using the normalized bosonic state $\ket{chi_x}$ because of, drum roll please, it being normalized and the convenience it gets us.
+We switched, as you probably already noticed, to using the normalized bosonic state $\ket{\chi_x}$ because of, drum roll please, it being normalized and the convenience it thereby gets us.
 
 Define the scalar derivatives
 \begin{equation}
@@ -537,68 +540,109 @@ Define the scalar derivatives
     O_\mu(x) = \frac{\partial_\mu A_x}{A_x}
     \qquad
     a_\mu(x)=\braket{\chi_x}{\partial_\mu\chi_x}.
-    \label{eq:factored-scalar-derivatives}
+    \label{eq:hubbard_holstein-factored-scalar-derivatives}
 \end{equation}
 and compute the derivatives, that are necessary for rewriting the tangent vector:
-\begin{align}
+\begin{align*}
     \partial_\mu\ln Z_x
-    &=b_\mu(x)^*+b_\mu(x),
+    &=b_\mu(x)^*+b_\mu(x) = 2 \Real b_\mu(x),
     \\
     O_\mu(x)
     &=\partial_\mu \log \psi_f(x)+\tfrac12\partial_\mu\ln Z_x,
     \\
     a_\mu(x)
-    &= b_\mu(x)-\tfrac12\partial_\mu\ln Z_x 
-    = \tfrac12 (b_\mu(x)- b_\mu(x)^*), \\
-    \ket{\partial_\mu\chi_x} &=
-    \frac{\ket{\partial_\mu\phi_x}}{\sqrt{Z_x}}
-    -\tfrac12(\partial_\mu\ln Z_x)\ket{\chi_x} \\
-    &= \frac{\ket{\partial_\mu\phi_x}}{\sqrt{Z_x}}
-    +(a_\mu(x) - b_\mu(x))\ket{\chi_x} .
-\end{align}
-Thus \(a_\mu(x)\) is purely imaginary, and the coefficient of the
-parallel tangent is
-\begin{equation}
-    A_x \, \ell_\mu(x) \equiv \braket{\chi_x}{\partial_\mu \phi'_x}
-    =A_x(O_\mu(x)+a_\mu(x))
-    =A_x(\partial_\mu \log \psi_f(x)+b_\mu(x)).
-    \label{eq:factored-parallel-tangent}
-\end{equation}
-
-The product rule for \(A_x\ket{\chi_x}\) now gives
-\begin{align*}
-    \ket{\partial_\mu \phi'_x}
-    &= \partial_\mu (A_x \ket{\chi_x}) = A_x O_\mu(x) \ket{\chi_x} + A_x \ket{\partial_\mu \chi_x} \\
-    &= A_x O_\mu(x) \ket{\chi_x} 
-    + A_x \left(\frac{\ket{\partial_\mu\phi_x}}{\sqrt{Z_x}}
-    +(a_\mu(x) - b_\mu(x))\ket{\chi_x}\right) \\
-    &= A_x\bigl[\ell_\mu(x)\ket{\chi_x}+\ket{D_\mu(x)}\bigr].
-    \label{eq:factored-sector-tangent}
+    &= b_\mu(x)-\tfrac12\partial_\mu\ln Z_x = i \Imag b_\mu(x),
 \end{align*}
+and therefore \(a_\mu(x)\) is purely imaginary. The product rule now gives
+\begin{align}
+    \frac{\ket{\partial_\mu \phi'_x}}{A_x} 
+    &= \frac{1}{A_x} \partial_\mu (A_x \ket{\chi_x}) 
+    = \frac{\partial_\mu A_x}{A_x} \ket{\chi_x} + \ket{\partial_\mu \chi_x}  \notag \\
+    &= \left(O_\mu(x) + \braket{\chi_x}{\partial_\mu \chi_x} \right) \ket{\chi_x} 
+    - \braket{\chi_x}{\partial_\mu \chi_x} \ket{\chi_x} + \ket{\partial_\mu \chi_x} \notag \\
+    &= \left(O_\mu(x) + a_\mu(x) \right) \ket{\chi_x} 
+    + \left(\id - \dyad{\chi_x}{\chi_x} \right) \ket{\partial_\mu \chi_x} \notag \\
+    &= \ell_\mu(x)\ket{\chi_x}+\ket{D_\mu(x)},
+    \label{eq:hubbard_holstein-factored-sector-tangent}
+\end{align}
+where we used the above definitions and derivatives, and we defined
+\begin{equation}
+    \ell_\mu(x) \equiv \braket{\chi_x}{\partial_\mu \phi'_x}
+    =O_\mu(x)+a_\mu(x)
+    =\partial_\mu \log \psi_f(x)+b_\mu(x).
+    \label{eq:hubbard_holstein-factored-parallel-tangent}
+\end{equation}
 
 \paragraph{Contract the tangent with the energy residual.}
 Define
 \begin{equation}
-    \ket{Y_x}=\sum_{x'}H_{xx'}\ket{\phi'_{x'}},
-    \qquad
-    \ket{\eta_x}=\frac{1}{A_x}\ket{Y_x}.
+    \ket{\eta_x}=\frac{1}{A_x}\sum_{x'}H_{xx'}\ket{\phi'_{x'}}.
 \end{equation}
 Then \(\braket{\chi_x}{\eta_x}=E_{\mathrm{loc}}(x)\), and
-the sector of \((H-E)\ket{\Psi}\) at \(x\) is
-\(A_x(\ket{\eta_x}-E\ket{\chi_x})\).
-Pairing it with \cref{eq:factored-sector-tangent} and using
-\(\braket{D_\mu(x)}{\chi_x}=0\) gives
+\begin{align*}
+    (H-E)\ket{\psi}
+    &= \sum_{x,x'} \dyad{x}{x} (H-E)\ket{x'}\otimes\ket{\phi'_{x'}} \\
+    &= \sum_{x,x'} \ket{x}(H_{x'x}-\delta_{xx'}E)\ket{\phi'_{x'}} \\
+    &= \sum_{x} \ket{x}\otimes \left[
+        \sum_{x'} H_{xx'}\ket{\phi'_{x'}}
+        - E\ket{x}\otimes\ket{\phi'_{x}}
+        \right] \\
+    &= \sum_x A_x\ket{x}\bigl(\ket{\eta_x}-E\ket{\chi_x}\bigr) .
+\end{align*}
+
+\begin{equation*}
+    \ket{\partial_\mu\psi}
+    = \partial_\mu\Bigl(\sum_x\ket{x}\otimes\ket{\phi'_x}\Bigr)
+    = \sum_x \ket{x}\otimes\ket{\partial_\mu\phi'_x}
+\end{equation*}
+Combining that with \cref{eq:hubbard_holstein-factored-sector-tangent} and using
+\begin{equation*}
+    \ket{\partial_\mu\Psi}=\sum_x \ket{x}\otimes\ket{\partial_\mu\phi'_x},
+    \qquad
+    \braket{D_\mu(x)}{\chi_x}=0,
+    \qquad
+    \braket{\chi_x}{\chi_x}=1
+\end{equation*}
+yields
+\begin{align*}
+    \mathcal N F_\mu &= \mel{\partial_\mu\Psi}{H-E}{\Psi} \\
+    &= \sum_{x,x'}
+        \bigl(\bra{x}\otimes\bra{\partial_\mu\phi'_x}\bigr)
+        A_x\ket{x}\bigl(\ket{\eta_x}-E\ket{\chi_x}\bigr) \\
+    &= \sum_x A_x^*
+        \bigl(\ell_\mu^*(x)\bra{\chi_x}+\bra{D_\mu(x)}\bigr) 
+        A_x\bigl(\ket{\eta_x}-E\ket{\chi_x}\bigr) \\
+    &= \sum_x A_x^* A_x
+        \bigl[\ell_\mu(x)^*\bigl(E_{\mathrm{loc}}(x)-E\bigr)
+             +\braket{D_\mu(x)}{\eta_x}\bigr]. 
+\end{align*}
+Finally, we obtain
 \begin{equation}
     \boxed{
-    F_\mu
-    =\E_p\!\left[
+    \partial_\mu E =2 \Real \E_{x\sim p}\bigl[
         \ell_\mu(x)^*\bigl(E_{\mathrm{loc}}(x)-E\bigr)
         +\braket{D_\mu(x)}{\eta_x}
-    \right].
-    }
-    \label{eq:factored-force-parallel-orthogonal}
+    \bigr]}, \label{eq:hubbard_holstein-factored-force-parallel-orthogonal}
 \end{equation}
-Indeed, \cref{eq:factored-orthogonal-tangent} implies
+since $\mathcal N^{-1} A_x^* A_x = |\psi_f(x)|^2 Z_x / \mathcal N$ with $Z_x$ real.
+
+\begin{equation*}
+    \ket{\partial_\mu\chi_x} =
+    \frac{\ket{\partial_\mu\phi_x}}{\sqrt{Z_x}}
+    -\tfrac12(\partial_\mu\ln Z_x)\ket{\chi_x} %\\
+    % = \frac{\ket{\partial_\mu\phi_x}}{\sqrt{Z_x}}
+    % +(a_\mu(x) - b_\mu(x))\ket{\chi_x} .
+\end{equation*}
+
+\begin{equation*}
+    \ket{D_\mu(x)} 
+    = (\id - \dyad{\chi_x}{\chi_x}) \ket{\partial_\mu\chi_x}
+    = \frac{\ket{\partial_\mu\phi_x}-b_\mu(x)\ket{\phi_x}}{\sqrt{Z_x}}.
+\end{equation*}
+
+
+
+Indeed, \cref{eq:hubbard_holstein-factored-orthogonal-tangent} implies
 \begin{equation}
     L_\mu(x)
     =
@@ -901,3 +945,5 @@ using the definitions of $u,v$ and $d$. Thus
           (1+q_R)(1+q_L^*) \right].
 \end{equation*}
 \end{document}
+
+

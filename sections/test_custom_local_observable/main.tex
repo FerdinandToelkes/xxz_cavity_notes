@@ -1,0 +1,52 @@
+\documentclass[../../main.tex]{subfiles}
+
+
+\begin{document}
+
+\section{Implementation tests} 
+\label{sec:implementation-tests}
+
+\subsection{Testing a custom local observable by itself}
+
+Remember that the expectation value for an unnormalized state $\ket \psi$ in quantum mechanics is given as 
+\begin{equation*}
+    \langle O\rangle = \frac{\mel{\psi}{O}{\psi}}{\braket{\psi}{\psi}},
+\end{equation*}
+which we write in VMC as \cite{becca2017quantum}
+\begin{equation*}
+    \langle O\rangle_{\mathrm{VMC}} = \sum_{p(x)\ne 0} p(x)\,O_L(x).
+\end{equation*}
+This reformulation of the expectation value is equivalent to the common definition of the expectation value since the terms with $p(x)=0$ actually vanish. This can be seen by simply plugging in the corresponding definitions
+\begin{equation*}
+    p(x) = \frac{|\psi(x)|^2}{\sum_{x'}|\psi(x)|^2}, 
+    \qquad 
+    O_L(x) = \sum_{x'} \mel{x}{O}{x'} \frac{\psi(x')}{\psi(x)}.
+\end{equation*}
+The two equivalent formulations for the quantum expectation value give us a direct route to test custom implementations of the local estimator $O_L(x)$ including the local energy $E_{\mathrm{loc}}(x)$. Take some random states $\{\ket \psi \}$, compute different observables using both expectation formulations and check whether they yield equal results. The only requirement of this first test is, that the Hilbert space is small enough to allow for a full summation over it. 
+
+Use exact diagonalization for a feasible system size to obtain the eigenstates of the system $\{\ket{u_i}\}$ with the corresponding energies $\{E_i\}$. The local energy for an exact eigenstate reduces to
+\begin{equation*}
+    E_{\mathrm{loc}}(x)
+    = \sum_{x'} \langle x|H|x'\rangle
+    \frac{\langle x'|u_i\rangle}{\langle x|u_i\rangle}
+    = \frac{\langle x|H|u_i\rangle}{\langle x|u_i\rangle}
+    = E_i \quad
+\end{equation*}
+for all basis states $x$ such that \(\langle x|u_i\rangle\ne0\). Hence, we can compare our custom local estimator for different eigenstates and various different configurations of our system. This works of course also for other observables that commute with the Hamiltonian.
+
+
+\subsection{Gradient}
+\subsection{SR}
+
+
+\begin{thebibliography}{9}
+
+
+\bibitem{becca2017quantum}
+F. Becca, S. Sorella, \emph{Quantum Monte Carlo approaches for correlated systems},
+Cambridge University Press (2017).
+
+
+\end{thebibliography}
+
+\end{document}

@@ -41,6 +41,10 @@ When working with an unnormalized bosonic state, we have
 \end{equation}
 For fixed \(\psi_f\), the two expressions generally describe different trial states. They describe the same state when the amplitude multiplying \(\ket{\chi_x}\) is \(\psi'_f(x)=\psi_f(x)\sqrt{Z_x}\).
 
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
 \subsection{Matrix elements in coherent and Gaussian state basis}
 
 \subsubsection{Overlap of single-mode coherent states}
@@ -90,14 +94,15 @@ Note that \(D(\alpha)S(\zeta)=S(\zeta)S^\dagger(\zeta)D(\alpha)S(\zeta)
 The disentangled version of the squeezing reads
 \[
 S(\zeta)=e^{\frac q2(b^\dagger)^2}
-      e^{-\log(\cosh r)(b^\dagger b+\frac12)}e^{-\frac{q^*}2 b^2} , \qquad  q=-e^{i\vartheta}\tanh r,
+      e^{-\ln(\cosh r)(b^\dagger b+\frac12)}e^{-\frac{q^*}2 b^2} , \qquad  q=-e^{i\vartheta}\tanh r,
 \]
 as shown in \cref{app:factored_ansatz-disentangle-squeezing}. Hence,
-\begin{align*}
+\begin{align}
     S(\zeta)\ket0
-    &=\exp\!\left[-\tfrac12\log(\cosh r)\right]e^{\frac q2(b^\dagger)^2}\ket0\\
+    &=\exp\!\left[-\tfrac12\ln(\cosh r)\right]e^{\frac q2(b^\dagger)^2}\ket0 \notag\\
     &=(\cosh r)^{-1/2}e^{\frac q2(b^\dagger)^2}\ket0.
-\end{align*}
+    \label{eq:factored_energy-squeezed-vacuum}
+\end{align}
 Due to \(D(\alpha)b^\dagger D^\dagger(\alpha)=b^\dagger-\alpha^*\) (TODO:ref), it follows that
 \(De^{\frac q2(b^\dagger)^2}D^\dagger=e^{\frac q2(b^\dagger-\alpha^*)^2}\) and therefore a general displaced squeezed state reads
 \begin{align}
@@ -139,14 +144,14 @@ With \(F(x,y)\) given, we can easily determine different overlaps as
 \begin{align*}
     \frac{\mel{G_L}{b+b^\dagger}{G_R}}{h_{LR}}
     =\frac{(\partial_x +\partial_y )F}{F}
-    =(\partial_x\log +\partial_y\log )F
+    =(\partial_x\ln +\partial_y\ln )F
     =u+v,
 \end{align*}
 where (see \cref{app:factored_ansatz-gaussian_overlap})
 \begin{align}
-    u\equiv\partial_x\log F &= \frac{y+q_Rx}{d},
+    u\equiv\partial_x\ln F &= \frac{y+q_Rx}{d},
     \label{eq:packet-overlap-log-derivative-x}\\
-    v\equiv\partial_y\log F &= \frac{x+q_L^*y}{d}.
+    v\equiv\partial_y\ln F &= \frac{x+q_L^*y}{d}.
     \label{eq:packet-overlap-log-derivative-y}
 \end{align}
 Furthermore,
@@ -214,6 +219,8 @@ This finally leads to (see \cref{app:factored_ansatz-gaussian_overlap})
 %     h_{LR}(\alpha_L,\alpha_R',\zeta_L,\zeta_R),
 % \end{equation}
 % with $\alpha_R'=\alpha_R+i g$.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
 
 \subsection{Operator kernels}
 \label{subsec:factored_ansatz-operator-kernels}
@@ -309,6 +316,9 @@ For product packets $G_L$ and $G_R$, its matrix element is therefore
     \label{eq:multimode-peierls-packet}
 \end{equation}
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
 \subsection{The variational energy}
 \label{subsec:factored_ansatz-the-energy}
 Finally, after having suffered through all the computations of different overlaps, the journey to find the expression of the local energy for our factored ansatz is a relatively short one. This is where the fun begins. 
@@ -402,7 +412,8 @@ Therefore, the local energy associated to this Hamiltonian reads
     \label{eq:factored_ansatz-local-energy-xxz-cavity}
 \end{align}
 
-\paragraph{Implementation details - Tests}
+\subsubsection{Implementation details - Tests}
+\label{subsubsec:factored_ansatz-implementation-details-energy}
 
 A small introduction of how one can test a custom implementation of the local energy, the energy gradient and SR are shown in \cref{sec:implementation-tests}. 
 Our code, thanks to the foresight of Codex, can also handle overlap $\mel{\phi_x}{O}{\phi_{x'}}$, where the bra and ket states are not Gaussian. We can thus take energy eigenstates $\ket{u_i}$ from ED and rewrite them as
@@ -427,7 +438,35 @@ Furthermore, we can compare if the computation of the probability weight $p(x)$ 
 =\sum_n|u_i(n,x)|^2
 =p_{\mathrm{ED}}(x).
 \]
-For a generic ED eigenstate, the conditional photon vectors might not have an exact representation by our chosen number of Gaussian packets. To test the Gaussian kernels, we therefore choose a trial state with known packet parameters and independently compute its local energy in a truncated Fock basis.
+For a generic ED eigenstate, the conditional photon vectors might not have an exact representation by our chosen number of Gaussian packets. To test the Gaussian kernels, we therefore choose a trial state with known packet parameters and independently compute its local energy in a truncated Fock basis. In order to do so, we have to be able to compute the expansion of Gaussian states in the Fock basis, namely
+\begin{equation*}
+    \ket G = \sum_n \braket{n}{G} \ket n \approx \sum_n^{n_\textrm{max}} c_n \ket n .
+\end{equation*}
+Using \cref{eq:packet-annihilation-on-displaced-squeezed-state}, i.e. $(b-qb^\dagger) \ket G = \beta \ket G$ with $\beta = \alpha - q \alpha$, we obtain the expansion coefficients
+\begin{equation*}
+    c_{n+1} = \braket{n+1}{G} = \mel{0}{\frac{b^{n+1}}{\sqrt{(n+1)!}}}{G} = \frac{\beta c_n + q \sqrt{n} c_{n-1}}{\sqrt{n+1}} ,
+\end{equation*}
+with $c_{-1} = 0$. For determining the vacuum overlap
+\[
+c_0=\langle 0|D(\alpha)S(\zeta)|0\rangle,
+\qquad \zeta=re^{i\theta},\qquad q=-e^{i\theta}\tanh r
+\]
+we will begin by using \cref{eq:factored_energy-squeezed-vacuum} and that \(D(\alpha)^\dagger|0\rangle= D(-\alpha)|0\rangle=|-\alpha\rangle\) such that
+\begin{align*}
+c_0
+&=\frac{1}{\sqrt{\cosh r}}\,
+  \langle-\alpha|\exp\!\left(\frac{q}{2}b^{\dagger 2}\right)|0\rangle\\
+&=\frac{1}{\sqrt{\cosh r}}\,
+  \exp\!\left(\frac{q}{2}(\alpha^*)^2\right)
+  \langle-\alpha|0\rangle.
+\end{align*}
+Using \cref{eq:factored_ansatz-coherent-state-disentangled} directly yields $\langle-\alpha|0\rangle = e^{-|\alpha|^2/2}$ and \(1-|q|^2=1-\tanh^2r=1/\cosh^2r\). This finally results in
+\[
+c_0=(1-|q|^2)^{1/4}
+\exp\!\left[\frac{q(\alpha^*)^2-|\alpha|^2}{2}\right].
+\]
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \subsection{Energy gradient}
 \label{subsec:factored_ansatz-energy-gradient}
@@ -492,7 +531,7 @@ differentiating \(\ket{\phi'_x}=\psi_f(x)\ket{\phi_x}\), with both terms dependi
     \mel{\partial_\mu\phi_x}{M_{xx'}}{\phi_{x'}}.
     \label{eq:factored_ansatz-factored-force-sector-sum}
 \end{align}
-Note that 'partial' overlaps such as $\braket{\partial_\mu \psi}{x} = \bra{\partial_\mu \phi'(x')}$ are states defined on the bosonic part of the full Hilbert space.
+Note that 'partial' overlaps such as $\bra{\partial_\mu \psi}(\ket{x} \otimes \id) = \bra{\partial_\mu \phi'(x')}$ are states defined on the bosonic part of the full Hilbert space.
 We form ratios on the support \(p(x)>0\). The expectation formula
 below assumes that the tangent $\ket{\partial_\mu \phi'_x}$ vanishes in any excluded sector, which is in not true in general. It equals the full energy gradient whenever the excluded sectors with $p(x)=0$ have zero net contribution, as is the case when \(\partial_\mu|\phi'_x\rangle=0\) for all of these samples. As always in VMC, we are forced to make this assumption since we cannot sample nodes of the wavefuntion.
 If an excluded sector has a nonzero tangent, its contribution is
@@ -524,7 +563,7 @@ Dividing \cref{eq:factored_ansatz-factored-force-sector-sum} by \(\mathcal N\) g
     \partial_\mu E
     =
     2\Real\,\E_p\!\left[
-        (\partial_\mu \log \psi_f(x))^*\bigl(E_{\mathrm{loc}}(x)-E\bigr)
+        (\partial_\mu \ln \psi_f(x))^*\bigl(E_{\mathrm{loc}}(x)-E\bigr)
         +L_\mu(x)
     \right].
     }
@@ -565,7 +604,7 @@ Having introduced the copy of the parameters, allows us to differentiate only wi
 \begin{aligned}
     \left.\partial_{\vartheta_\mu}\mathcal E_x\right|_{\vartheta=\theta}
     &=
-    (\partial_\mu\log\psi_f(x))^* E_{\mathrm{loc}}(x)
+    (\partial_\mu\ln\psi_f(x))^* E_{\mathrm{loc}}(x)
     \\
     &\quad+
     \sum_{x'}\frac{\psi_f(x')}{\psi_f(x)Z_x}
@@ -576,7 +615,7 @@ and
 \[
 \left.\partial_{\vartheta_\mu}\mathcal S_x\right|_{\vartheta=\theta}
 =
-(\partial_\mu\log\psi_f(x))^*
+(\partial_\mu\ln\psi_f(x))^*
 +
 \frac{\langle\partial_\mu\phi_x|\phi_x\rangle}{Z_x}.
 \]
@@ -601,24 +640,25 @@ Therefore, we can avoid having to actually construct a Jacobian of shape $(N_\te
 
 \paragraph{Finite differences}
 
-The independent reference energy is
+Given a state $\ket{\Psi(\theta)}$, its energy is 
 \[
-E_{\mathrm{Fock}}(\theta)
+E(\theta)
 =
-\frac{\Psi_{\mathrm{Fock}}(\theta)^\dagger
-H_{\mathrm{Fock}}\Psi_{\mathrm{Fock}}(\theta)}
-{\Psi_{\mathrm{Fock}}(\theta)^\dagger\Psi_{\mathrm{Fock}}(\theta)}.
+\frac{\bra{\Psi(\theta)}
+H\ket{\Psi(\theta)}}
+{\braket{\Psi(\theta)}{\Psi(\theta)}},
 \]
-We obtain its gradient numerically through
+which we can compute easily for small Hilbert spaces. Since we construct the matrix representation of our Hamiltonian in the Fock basis, we also need the variational state in a Fock space representation. Given that this is the case, we can compute the energy simply by performing matrix-vector products. Its gradient can then be numerically obtained through
 \[
-\partial_\mu E_{\mathrm{Fock}}
+\partial_\mu E
 \simeq
 \frac{
-E_{\mathrm{Fock}}(\theta+h e_\mu)
+E(\theta+h e_\mu)
 -
-E_{\mathrm{Fock}}(\theta-h e_\mu)
-}{2h}.
+E(\theta-h e_\mu)
+}{2h}
 \]
+and we use it to compare against our implementation of the energy gradient. The only non-trivial step is to expand the the given Gaussian packets in the Fock basis. To see how this can be done, see \cref{subsubsec:factored_ansatz-implementation-details-energy}.
 
 \paragraph{Hand-derived two-site example}
 First, consider two sites with one fermion, open boundaries and zero light-matter coupling.
@@ -679,6 +719,8 @@ A batch containing the configurations
 \]
 thus reproduces the exact probability distribution.
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
 
 \subsection{Parallel and orthogonal parts of the bosonic sector tangent}
 \label{subsec:factored_ansatz-factored-sector-tangent}
@@ -722,7 +764,7 @@ and compute the derivatives, that are necessary for rewriting the tangent vector
     &=b_\mu(x)^*+b_\mu(x) = 2 \Real b_\mu(x),
     \\
     O_\mu(x)
-    &=\partial_\mu \log \psi_f(x)+\tfrac12\partial_\mu\ln Z_x,
+    &=\partial_\mu \ln \psi_f(x)+\tfrac12\partial_\mu\ln Z_x,
     \\
     a_\mu(x)
     &= b_\mu(x)-\tfrac12\partial_\mu\ln Z_x = i \Imag b_\mu(x),
@@ -743,119 +785,224 @@ where we used the above definitions and derivatives, and we defined
 \begin{align}
     \ell_\mu(x) &\equiv A_x^{-1}\braket{\chi_x}{\partial_\mu \phi'_x}
     =O_\mu(x)+a_\mu(x) \notag \\
-    &=\partial_\mu \log \psi_f(x)+b_\mu(x) 
-    = \left.\partial_{\vartheta_\mu}\mathcal S_x\right|_{\vartheta=\theta}.
+    &=\partial_\mu \ln \psi_f(x)+b_\mu(x) 
+    = \left[\left.\partial_{\vartheta_\mu}\mathcal S_x\right|_{\vartheta=\theta}\right]^*.
     \label{eq:factored_ansatz-factored-parallel-tangent}
 \end{align}
-This quantity shows up both in the calculation of the gradient (see \cref{eq:factored_ansatz-factored-energy-gradient-rewritten-for-code}) and of the QGT (see TODO).
+The derivative and the quantity itself
+\begin{eqnarray*}
+    \mathcal S_x = (\partial_\mu \ln \psi_f(x))^* + b_\mu(x)^*
+\end{eqnarray*}
+show up both in the calculation of the gradient (see \cref{eq:factored_ansatz-factored-energy-gradient-rewritten-for-code}) and of the QGT (see TODO).
 
-\paragraph{Contract the tangent with the energy residual.}
-Define
-\begin{equation}
-    \ket{\eta_x}=\frac{1}{A_x}\sum_{x'}H_{xx'}\ket{\phi'_{x'}}. 
-    \label{eq:factored_ansatz-definition-eta-helper-state}
-\end{equation}
-Then \(\braket{\chi_x}{\eta_x}=E_{\mathrm{loc}}(x)\), and
-\begin{align*}
-    (H-E)\ket{\psi}
-    &= \sum_{x,x'} \dyad{x}{x} (H-E)\ket{x'}\otimes\ket{\phi'_{x'}} \\
-    &= \sum_{x,x'} \ket{x}(H_{xx'}-\delta_{xx'}E)\ket{\phi'_{x'}} \\
-    &= \sum_{x} \ket{x}\otimes \left[
-        \sum_{x'} H_{xx'}\ket{\phi'_{x'}}
-        - E\ket{x}\otimes\ket{\phi'_{x}}
-        \right] \\
-    &= \sum_x A_x\ket{x}\bigl(\ket{\eta_x}-E\ket{\chi_x}\bigr) .
-\end{align*}
-
-\begin{equation*}
-    \ket{\partial_\mu\psi}
-    = \partial_\mu\Bigl(\sum_x\ket{x}\otimes\ket{\phi'_x}\Bigr)
-    = \sum_x \ket{x}\otimes\ket{\partial_\mu\phi'_x}
-\end{equation*}
-Combining that with \cref{eq:factored_ansatz-factored-sector-tangent} and using
-\begin{equation*}
-    \ket{\partial_\mu\Psi}=\sum_x \ket{x}\otimes\ket{\partial_\mu\phi'_x},
-    \qquad
-    \braket{D_\mu(x)}{\chi_x}=0,
-    \qquad
-    \braket{\chi_x}{\chi_x}=1
-\end{equation*}
-yields
-\begin{align*}
-    \mathcal N F_\mu &= \mel{\partial_\mu\Psi}{H-E}{\Psi} \\
-    &= \sum_{x,x'}
-        \bigl(\bra{x}\otimes\bra{\partial_\mu\phi'_x}\bigr)
-        A_{x'}\ket{x'}\bigl(\ket{\eta_{x'}}-E\ket{\chi_{x'}}\bigr) \\
-    &= \sum_x A_x^*
-        \bigl(\ell_\mu^*(x)\bra{\chi_x}+\bra{D_\mu(x)}\bigr) 
-        A_x\bigl(\ket{\eta_x}-E\ket{\chi_x}\bigr) \\
-    &= \sum_x A_x^* A_x
-        \bigl[\ell_\mu(x)^*\bigl(E_{\mathrm{loc}}(x)-E\bigr)
-             +\braket{D_\mu(x)}{\eta_x}\bigr]. 
-\end{align*}
-Finally, we obtain
-\begin{equation}
-    \boxed{
-    \partial_\mu E =2 \Real \E_{x\sim p}\bigl[
-        \ell_\mu(x)^*\bigl(E_{\mathrm{loc}}(x)-E\bigr)
-        +\braket{D_\mu(x)}{\eta_x}
-    \bigr]} \, , \label{eq:factored_ansatz-factored-force-parallel-orthogonal}
-\end{equation}
-since $\mathcal N^{-1} A_x^* A_x = |\psi_f(x)|^2 Z_x / \mathcal N$ with $Z_x$ real.
-
-Let's do a quick check if this is equivalent to \cref{eq:factored_ansatz-factored-energy-gradient}. We can rewrite the orthogonal component of the tangent vector by using
-\begin{equation*}
-    \ket{\partial_\mu\chi_x} =
-    \frac{\ket{\partial_\mu\phi_x}}{\sqrt{Z_x}}
-    -\tfrac12(\partial_\mu\ln Z_x)\ket{\chi_x} %\\
-    % = \frac{\ket{\partial_\mu\phi_x}}{\sqrt{Z_x}}
-    % +(a_\mu(x) - b_\mu(x))\ket{\chi_x} .
-\end{equation*}
-which, with \cref{eq:factored_ansatz-factored-scalar-derivatives}, results in
-\begin{align*}
-    \ket{D_\mu(x)} 
-    &= (\id - \dyad{\chi_x}{\chi_x}) \ket{\partial_\mu\chi_x} \\
-    &= 
-    \frac{\ket{\partial_\mu\phi_x}}{\sqrt{Z_x}} -\tfrac12(\partial_\mu\ln Z_x)\ket{\chi_x}
-    - \ket{\chi_x} \left(\frac{\braket{\chi_x}{\partial_\mu\phi_x}}{\sqrt{Z_x}} -\tfrac12(\partial_\mu\ln Z_x) \right)
-    \\
-    &= \frac{\ket{\partial_\mu\phi_x}-b_\mu(x)\ket{\phi_x}}{\sqrt{Z_x}}.
-\end{align*}
-The overlap appearing in  \cref{eq:factored_ansatz-factored-force-parallel-orthogonal} is then given by
-\begin{align*}
-    \braket{D_\mu(x)}{\eta_x} &= \frac{1}{\sqrt{Z_x}}
-    \left[\frac{1}{A_x} \bra{\partial_\mu \phi_x} \sum_{x'} H_{xx'} A_{x'} \ket{\chi_{x'}}
-    - b_\mu(x)^* \braket{\phi_x}{\eta_x}\right]   \\
-    &= \frac{1}{\sqrt{Z_x}} \left[ 
-    \sum_{x'} \frac{\psi_f(x')}{\psi_f(x)\,\sqrt{Z_{x}}} \mel{\partial_\mu \phi_x}{H_{xx'}}{\phi_{x'}}
-    - b_\mu(x)^* \sqrt{Z_x} \, E_\textrm{loc}(x)
-    \right] \\
-    &=L_\mu(x) - b_\mu(x)^*(E_\textrm{loc}(x) - E),
-\end{align*}
-where we have used \cref{eq:factored_ansatz-definition-eta-helper-state} directly in the first line and the definition of \cref{eq:factored_ansatz-factored-bosonic-local-force} in the last one. Together with \(\ell_\mu=\partial_\mu \log \psi_f+b_\mu\), this recovers
-\cref{eq:factored_ansatz-factored-energy-gradient}.
-
-\paragraph{Notes on the sampling weight.}
-Using that \(a_\mu(x)\) is purely imaginary, \(p(x)=|A_x|^2/\mathcal N\) and
-\(\partial_\mu\ln\mathcal N=2\Real\,\E_p[O_\mu]\) yields
-\begin{equation}
-    \frac{\partial_\mu p(x)}{p(x)}
-    = \partial_\mu\ln p(x)
-    = 2\Real\left[O_\mu(x)-\E_p[O_\mu]\right]
-    = 2\Real\left[\ell_\mu(x)-\E_p[\ell_\mu]\right].
-\end{equation}
-An orthogonal change of \(\ket{\chi_x}\) can thus leave all the sampling
-weights fixed. Under
-\(\ket{\chi_x}\mapsto e^{i\gamma_x}\ket{\chi_x}\) and
-\(A_x\mapsto e^{-i\gamma_x}A_x\), the shifts in \(O_\mu(x)\) and
-\(a_\mu(x)\) are \(-i\partial_\mu\gamma_x\) and
-\(+i\partial_\mu\gamma_x\), respectively. Their sum \(\ell_\mu(x)\)
-is therefore independent of this phase choice.
-
-\paragraph{Tests}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
+\subsection{Stochastic reconfiguration}
+\label{subsec:factored_ansatz-sr}
+In the previous section (see \cref{eq:factored_ansatz-factored-sector-tangent}), we have shown that the variational tangent $\ket{\partial_\mu \phi'_x}$ can be written as
+\begin{eqnarray*}
+    \ket{\partial_\mu \phi'_x}
+    = A_x \left( \ell_\mu(x)\ket{\chi_x}+\ket{D_\mu(x)} \right), \qquad \ket{\phi'_x} = A_x \ket{\chi_x},
+\end{eqnarray*} 
+where $\braket{\chi_x}{\chi_x}=1$ and $\braket{\chi_x}{D_\mu(x)} =0$. 
+This tangent directly enters the energy gradient combined with the energy residual. Stochastic reconfiguration (SR) also requires the overlap of variational tangents, which can be split nicely into components we already know. We assume real variational coordinates throughout. 
+
+\subsubsection{Projected tangent and quantum geometric tensor}
+We are as always in VMC forced to assume that
+\(\ket{\partial_\mu\phi'_x}=0\) whenever \(p(x)=0\).
+The correction when this assumption fails is given in \cref{eq:factored_ansatz-sr-nodesums}. (TODO: Move this to appendix)
+The quantum geometric tensor (QGT) can be written as
+\begin{align*}
+    S_{k,k'} =  \frac{1}{\mathcal N} \mel{\Psi} 
+    {(\hat O_k - \overline O_k)^\dagger (\hat O_k - \overline O_k)}
+    {\Psi}
+\end{align*}
+as given for instance in equation (6.36) of Becca and Sorella or the unsymmetrized version from equation (6.34) to be exact. Remember that
+\begin{equation*}
+    \mel{x}{\hat O_k}{x} = \delta_{xx'}, 
+    \qquad \hat O_k(x) = \partial_\mu \ln \Psi(x), 
+    \qquad \hat O_k(x) \ket \Psi = \ket{\partial_\mu \Psi}
+\end{equation*}
+and therefore
+\begin{equation*}
+    S_{kk'} = \frac{\braket{\partial_\mu\Psi}{\partial_\nu\Psi}}{\mathcal{N}}
+ -\frac{\braket{\partial_\mu\Psi}{\Psi}\braket{\Psi}{\partial_\nu\Psi}}{\mathcal{N}^2}.
+\end{equation*}
+
+
+Let's connect that to our previous results by relating it to the decomposed variational tangent. Define \(\ket{\Psi'}=\ket{\Psi}/\sqrt{\mathcal{N}}\) and \(\Pi_\perp=\id-\ket{\Psi'}\bra{\Psi'}\), with $\ket \Psi = \sum_x \ket x \otimes \ket{\phi'_x}$. The projected derivative is
+\begin{align}
+ \ket{T_\mu}
+ &\equiv\Pi_\perp\ket{\partial_\mu\Psi'}
+ =\Pi_\perp\left[\frac{\ket{\partial_\mu\Psi}}{\sqrt{\mathcal{N}}}
+ -\frac{\partial_\mu\ln\mathcal{N}}{2}\ket{\Psi'}\right]\notag\\
+ &=\frac{1}{\sqrt{\mathcal{N}}}\left[\ket{\partial_\mu\Psi}
+ -\ket{\Psi}\frac{\braket{\Psi}{\partial_\mu\Psi}}{\mathcal{N}}\right],
+ \label{eq:factored_ansatz-sr-projection}
+\end{align}
+where we have used \(\Pi_\perp\ket{\Psi'}=0\) in the last line. The second term can be evaluated using matter orthogonality $\braket{x}{x'}=\delta_{xx'}$ and the decomposition of the tangent vector which was repeated above, such that
+\begin{align*}
+ \frac{\braket{\Psi}{\partial_\mu\Psi}}{\mathcal{N}}
+ &=\frac{1}{\mathcal{N}}\sum_x\braket{\phi'_x}{\partial_\mu\phi'_x}\\
+ &=\sum_x p(x)\big[\ell_\mu(x)\braket{\chi_x}{\chi_x}
+                       +\braket{\chi_x}{D_\mu(x)}\big]
+ =\E_p[\ell_\mu].
+\end{align*}
+Inserting this result into \cref{eq:factored_ansatz-sr-projection} gives the centered tangent
+\begin{align}
+    \ket{T_\mu}
+    &= \frac{1}{\sqrt{\mathcal N}} \sum_{x:p(x)>0} \ket{x} \otimes \left( 
+        A_x(\ell_\mu(x)) \ket{\chi_x} + \ket{D_\mu(x)} - \E_p[\ell_\mu] A_x \ket{\chi_x}
+    \right)\\
+    &=\sum_{x:p(x)>0}\frac{A_x}{\sqrt{\mathcal{N}}}\ket{x}\otimes
+    \big[\Delta\ell_\mu(x)\ket{\chi_x}+\ket{D_\mu(x)}\big],
+    \label{eq:factored_ansatz-sr-centered}
+\end{align}
+setting \(\Delta\ell_\mu(x)=\ell_\mu(x)-\E_p[\ell_\mu]\).
+The subtraction changes only the coefficient of \(\ket{\chi_x}\). Every vector \(\ket{x}\otimes\ket{D_\mu(x)}\) already has zero overlap with \(\ket{\Psi}\) and is thus unaffected by the projection.
+
+\paragraph{The complex quantum geometric tensor}
+With \(\Pi_\perp^\dagger\Pi_\perp=\Pi_\perp\) directly follows that $\braket{T_\mu}{T_\nu} = S_{\mu\nu}$. The overlap resulting from \cref{eq:factored_ansatz-sr-centered} only contains overlaps of orthonormal vectors, such that
+\begin{equation}
+ \boxed{\displaystyle S_{\mu\nu}
+ =\E_p\!\left[\Delta\ell_\mu(x)^*\Delta\ell_\nu(x)\right]
+ +\E_p[Q_{\mu\nu}(x)]} \, ,
+ \qquad Q_{\mu\nu}(x)=\braket{D_\mu(x)}{D_\nu(x)},
+ \label{eq:factored_ansatz-sr-result}
+\end{equation}
+with \(A_x^*A_x/\mathcal{N}=p(x)\). The first term measures changes across configurations. The second measures the change of the conditional bosonic state within each configuration. Both are positive semidefinite Gram matrices. 
+
+
+
+\subsubsection{Implementation details}
+
+\paragraph{Evaluation using the identity kernel}
+With \(P_x=\dyad{\chi_x}{\chi_x}\), we have
+\(\ket{D_\mu(x)}=(\id-P_x)\ket{\partial_\mu\phi_x}/\sqrt{Z_x}\).
+Using \((\id-P_x)^2=\id-P_x\) at fixed \(x\) gives
+\begin{align}
+ Q_{\mu\nu}(x)
+ &=\frac{\mel{\partial_\mu\phi_x}{\id-P_x}{\partial_\nu\phi_x}}{Z_x}\notag\\
+ &=\frac{\braket{\partial_\mu\phi_x}{\partial_\nu\phi_x}}{Z_x}
+ -\frac{\braket{\partial_\mu\phi_x}{\phi_x}\braket{\phi_x}{\partial_\nu\phi_x}}{Z_x^2}.
+ \label{eq:factored_ansatz-sr-rawQ}
+\end{align}
+The second term subtracts \(b_\mu(x)^*b_\nu(x)\) at the same \(x\).
+
+\paragraph{Differentiate the bra and ket independently}
+Give the scalar identity kernel two independent copies \(L,R\) of the real parameters. Use the same matter configuration on both sides.
+\begin{equation}
+ K=K_{\id}^{L,R}(x,x)=\braket{\phi_x(L)}{\phi_x(R)}
+ =W(x;L)^\dagger G^{L,R}(x,x)W(x;R).
+ \label{eq:factored_ansatz-sr-K}
+\end{equation}
+The symbol \(\big|_0\) means evaluation at \(L=R=\theta\) after differentiation. In particular,
+\begin{align*}
+ K|_0&=Z_x,& \partial_{R\nu}K|_0&=\braket{\phi_x}{\partial_\nu\phi_x},\\
+ \partial_{L\mu}K|_0&=\braket{\partial_\mu\phi_x}{\phi_x},&
+ \partial_{L\mu}\partial_{R\nu}K|_0&=\braket{\partial_\mu\phi_x}{\partial_\nu\phi_x}.
+\end{align*}
+The quotient rule then reproduces \cref{eq:factored_ansatz-sr-rawQ}.
+\[
+ \partial_{L\mu}\partial_{R\nu}\ln K
+ =\frac{\partial_{L\mu}\partial_{R\nu}K}{K}
+ -\frac{(\partial_{L\mu}K)(\partial_{R\nu}K)}{K^2}.
+\]
+Thus all the inputs to \cref{eq:factored_ansatz-sr-result} follow from the fermionic amplitude and one kernel.
+\begin{equation}
+ \boxed{\begin{aligned}
+ \ell_\mu(x)&=\partial_\mu\ln\psi_f(x)+\partial_{R\mu}\ln K\big|_0,\\
+ Q_{\mu\nu}(x)&=\partial_{L\mu}\partial_{R\nu}\ln K\big|_0 .
+ \end{aligned}}\label{eq:factored_ansatz-sr-kernelresult}
+\end{equation}
+The logarithm is local around \(K|_0=Z_x>0\). The quotient above can also be evaluated directly. Differentiate all parameter-dependent factors on the active side, including packet weights and normalization prefactors.
+
+The auxiliary overlap in the energy-gradient section differentiates the bra.
+In the present notation this gives
+\begin{equation}
+ \left.\partial_{\vartheta_\mu}\mathcal S_x(\vartheta;\theta)
+ \right|_{\vartheta=\theta}
+ =\frac{\braket{\partial_\mu\phi'_x}{\phi'_x}}{\braket{\phi'_x}{\phi'_x}}
+ =\ell_\mu(x)^* .
+ \label{eq:factored_ansatz-sr-bra-overlap}
+\end{equation}
+This fixes the conjugation when reusing the energy-gradient implementation.
+If its output is \(d_\mu(x)=\ell_\mu(x)^*\), the first term of
+\cref{eq:factored_ansatz-sr-result} is
+\(\E_p[\Delta d_\mu\,\Delta d_\nu^*]\).
+
+\paragraph{Using the normalized kernel}
+For \(C=C^{L,R}(x,x)\), \(\ln C=\ln K-\frac12\ln Z_x(L)-\frac12\ln Z_x(R)\). Each normalization term has zero mixed derivative, so \(Q\) is the same. The first ket derivative gives \(\partial_{R\mu}\ln C|_0=a_\mu\), which pairs with \(O_\mu=\partial_\mu\ln A_x\). Setting \(L=R\) first would turn \(C\) into the constant one.
+
+\subsubsection{The stochastic reconfiguration update}
+\label{subsubsec:factored_ansatz-sr-update}
+For a parameter-independent Hermitian Hamiltonian, let
+\[
+ \ket{R}=(H-E)\ket{\Psi'},\qquad
+ F_\mu=\frac{\mel{\partial_\mu\Psi}{H-E}{\Psi}}{\mathcal{N}},
+ \qquad \partial_\mu E=2\Real F_\mu .
+\]
+Since \(\braket{\Psi'}{R}=0\), \cref{eq:factored_ansatz-sr-projection} gives \(\braket{T_\mu}{R}=F_\mu\). The normalized imaginary-time step is
+\begin{equation}
+ \frac{e^{-\delta\tau H}\ket{\Psi'}}
+      {\|e^{-\delta\tau H}\ket{\Psi'}\|}
+ =
+ \frac{(\id-\delta\tau H)\ket{\Psi'}}{1-\delta\tau E}
+ +\mathcal O(\delta\tau^2)
+ =\ket{\Psi'}-\delta\tau\ket{R}+\mathcal O(\delta\tau^2).
+ \label{eq:factored_ansatz-sr-imaginary-time}
+\end{equation} Choose a real parameter update that minimizes the squared distance
+\begin{align*}
+ \left\|\sum_\nu\delta\theta_\nu\ket{T_\nu}+\delta\tau\ket{R}\right\|^2
+ &=\sum_{\mu,\nu}\delta\theta_\mu\,\Real S_{\mu\nu}\,\delta\theta_\nu
+ +2\delta\tau\sum_\mu\delta\theta_\mu\,\Real F_\mu
+ +\delta\tau^2\braket{R}{R}.
+\end{align*}
+Differentiating with respect to each real \(\delta\theta_\mu\) and dividing by two yields
+\begin{equation}
+ \boxed{\displaystyle
+ \sum_\nu\Real S_{\mu\nu}\,\delta\theta_\nu
+ =-\delta\tau\,\Real F_\mu=-\frac{\delta\tau}{2}\,\partial_\mu E .}
+ \label{eq:factored_ansatz-sr-sr}
+\end{equation}
+A diagonal shift adds \(\lambda\delta_{\mu\nu}\) to \(\Real S_{\mu\nu}\), with \(\lambda>0\). If the optimizer uses the full negative energy gradient, the equivalent step size in this convention is \(\delta\tau/2\).
+
+
+
+\subsubsection{Check with the two-site energy-gradient example}
+For the unnormalized state
+\[
+ \ket{\Psi(\theta)}
+ =\ket{10}\ket{0}+e^{i\theta}\ket{01}(\theta\ket{0}+\ket{1}),
+ \qquad \theta\in\mathbb R,
+\]
+write \(z=1+\theta^2\) and \(B=1+z=2+\theta^2\).
+The probabilities are \(p(10)=1/B\) and \(p(01)=z/B\).
+Sector \(10\) has \(\ell_\theta=Q_{\theta\theta}=0\).
+For sector \(01\), the two-copy bosonic kernel is \(K(L,R)=1+LR\).
+Using \cref{eq:factored_ansatz-sr-kernelresult} gives
+\[
+ \ell_\theta(01)=i+\frac{\theta}{z},
+ \qquad Q_{\theta\theta}(01)=\frac{1}{z^2}.
+\]
+The variance of a scalar taking the values \(0\) and \(u\) with
+probabilities \(p_0,p_1\) is \(p_0p_1|u|^2\). Hence
+\begin{align}
+ S_{\theta\theta}
+ &=\underbrace{\frac{z}{B^2}\left(1+\frac{\theta^2}{z^2}\right)}
+    _{\E_p[|\Delta\ell_\theta|^2]}
+   +\underbrace{\frac{1}{Bz}}_{\E_p[Q_{\theta\theta}]}
+   =\frac{\theta^2+3}{(\theta^2+2)^2}.
+ \label{eq:factored_ansatz-sr-two-site}
+\end{align}
+At \(\theta=1\), the batch \((10),(01),(01)\) with equal sample
+weights gives \(5/18+1/6=4/9\) when both expectations use the
+empirical mean (divisor three). At \(\theta=0\), the metric is \(3/4\).
+With \(E'(0)=-t\), the unregularized update is
+\(\delta\theta=(2t/3)\,\delta\tau\).
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% 
 \begin{thebibliography}{9}
 
 \bibitem{glauber1963}
@@ -916,6 +1063,7 @@ neural quantum states}, Phys.\ Rev.\ B \textbf{112}, 184310 (2025).
 \clearpage
 \subsection{Appendix}
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsubsection{Disentangling the squeezing operator}
 \label[appendix]{app:factored_ansatz-disentangle-squeezing}
 
@@ -991,7 +1139,7 @@ As for the displacement operator, we aim to rewrite the squeezing as a product o
 The computation of $e^{uK_+}$ and $e^{wK_-}$ that was used in the second step is, bam bam bam, left as an exercise to the reader. Matching coefficients leads to
 \begin{align*}
     \quad e^{-v/2}&=\cosh r
-      &&\Leftrightarrow\quad v=-2\log(\cosh r),\\
+      &&\Leftrightarrow\quad v=-2\ln(\cosh r),\\
     -we^{-v/2}&=-e^{-i\vartheta}\sinh r
       &&\Leftrightarrow\quad w=e^{-i\vartheta}\tanh r=-q^*,\\
     ue^{-v/2}&=-e^{i\vartheta}\sinh r
@@ -1000,10 +1148,10 @@ The computation of $e^{uK_+}$ and $e^{wK_-}$ that was used in the second step is
 The disentangled version of the squeezing operator is hence finally given as
 \[
     S(\zeta)=e^{\frac q2(b^\dagger)^2}
-      e^{-\log(\cosh r)(b^\dagger b+\frac12)}e^{-\frac{q^*}2 b^2} .
+      e^{-\ln(\cosh r)(b^\dagger b+\frac12)}e^{-\frac{q^*}2 b^2} .
 \]
 
-
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsubsection{Gaussian overlap}
 \label[appendix]{app:factored_ansatz-gaussian_overlap}
 
@@ -1039,14 +1187,14 @@ independent variables \(x,y\) yields
 where we have used \cref{eq:packet-annihilation-on-displaced-squeezed-state} and analogously \(\partial_y F(x,y)=(x+q_L^*\partial_x)F(x,y)\).
 Rewriting with logarithmic derivatives gives
 \begin{align}
-    u\equiv\partial_x\log F &= \frac{y+q_Rx}{d},
+    u\equiv\partial_x\ln F &= \frac{y+q_Rx}{d},
     \tag{I}\\
-    v\equiv\partial_y\log F &= \frac{x+q_L^*y}{d}.
+    v\equiv\partial_y\ln F &= \frac{x+q_L^*y}{d}.
     \tag{II}
 \end{align}
 These expressions can be combined into one, by using a total derivative $\mathrm d/\mathrm dt$ and arguments depending on $t$, namely 
 \[
-    \frac{\mathrm d}{\mathrm dt}\log F(tx,ty)
+    \frac{\mathrm d}{\mathrm dt}\ln F(tx,ty)
     =x u(tx,ty)+y v(tx,ty)
     =\frac{t}{d}\bigl(q_R x^2+2xy+q_L^*y^2\bigr).
 \]
@@ -1127,6 +1275,156 @@ using the definitions of $u,v$ and $d$. Thus
     \frac{\mel{G_L}{D(i g)}{G_R}}{h_{LR}} = \exp \left[ i g(u+v)-\frac{g^2}{2d}
           (1+q_R)(1+q_L^*) \right].
 \end{equation*}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\subsubsection{The energy gradient via the decomposed variational tangent}
+Just for the fun of it, we will show here, that the energy gradient can also be expressed by using the decomposition of the variational tangent, i.e. \cref{eq:factored_ansatz-factored-sector-tangent}
+Define
+\begin{equation}
+    \ket{\eta_x}=\frac{1}{A_x}\sum_{x'}H_{xx'}\ket{\phi'_{x'}}. 
+    \label{eq:factored_ansatz-definition-eta-helper-state}
+\end{equation}
+Then \(\braket{\chi_x}{\eta_x}=E_{\mathrm{loc}}(x)\), and
+\begin{align*}
+    (H-E)\ket{\psi}
+    &= \sum_{x,x'} \dyad{x}{x} (H-E)\ket{x'}\otimes\ket{\phi'_{x'}} \\
+    &= \sum_{x,x'} \ket{x}(H_{xx'}-\delta_{xx'}E)\ket{\phi'_{x'}} \\
+    &= \sum_{x} \ket{x}\otimes \left[
+        \sum_{x'} H_{xx'}\ket{\phi'_{x'}}
+        - E\ket{\phi'_{x}}
+        \right] \\
+    &= \sum_x A_x\ket{x}\bigl(\ket{\eta_x}-E\ket{\chi_x}\bigr) .
+\end{align*}
+
+\begin{equation*}
+    \ket{\partial_\mu\psi}
+    = \partial_\mu\Bigl(\sum_x\ket{x}\otimes\ket{\phi'_x}\Bigr)
+    = \sum_x \ket{x}\otimes\ket{\partial_\mu\phi'_x}
+\end{equation*}
+Combining that with \cref{eq:factored_ansatz-factored-sector-tangent} and using
+\begin{equation*}
+    \ket{\partial_\mu\Psi}=\sum_x \ket{x}\otimes\ket{\partial_\mu\phi'_x},
+    \qquad
+    \braket{D_\mu(x)}{\chi_x}=0,
+    \qquad
+    \braket{\chi_x}{\chi_x}=1
+\end{equation*}
+yields
+\begin{align*}
+    \mathcal N F_\mu &= \mel{\partial_\mu\Psi}{H-E}{\Psi} \\
+    &= \sum_{x,x'}
+        \bigl(\bra{x}\otimes\bra{\partial_\mu\phi'_x}\bigr)
+        A_{x'}\ket{x'}\bigl(\ket{\eta_{x'}}-E\ket{\chi_{x'}}\bigr) \\
+    &= \sum_x A_x^*
+        \bigl(\ell_\mu^*(x)\bra{\chi_x}+\bra{D_\mu(x)}\bigr) 
+        A_x\bigl(\ket{\eta_x}-E\ket{\chi_x}\bigr) \\
+    &= \sum_x A_x^* A_x
+        \bigl[\ell_\mu(x)^*\bigl(E_{\mathrm{loc}}(x)-E\bigr)
+             +\braket{D_\mu(x)}{\eta_x}\bigr]. 
+\end{align*}
+Finally, we obtain
+\begin{equation}
+    \boxed{
+    \partial_\mu E =2 \Real \E_{x\sim p}\bigl[
+        \ell_\mu(x)^*\bigl(E_{\mathrm{loc}}(x)-E\bigr)
+        +\braket{D_\mu(x)}{\eta_x}
+    \bigr]} \, , \label{eq:factored_ansatz-factored-force-parallel-orthogonal}
+\end{equation}
+since $\mathcal N^{-1} A_x^* A_x = |\psi_f(x)|^2 Z_x / \mathcal N$ with $Z_x$ real.
+
+Let's do a quick check if this is equivalent to \cref{eq:factored_ansatz-factored-energy-gradient}. We can rewrite the orthogonal component of the tangent vector by using
+\begin{equation*}
+    \ket{\partial_\mu\chi_x} =
+    \frac{\ket{\partial_\mu\phi_x}}{\sqrt{Z_x}}
+    -\tfrac12(\partial_\mu\ln Z_x)\ket{\chi_x} %\\
+    % = \frac{\ket{\partial_\mu\phi_x}}{\sqrt{Z_x}}
+    % +(a_\mu(x) - b_\mu(x))\ket{\chi_x} .
+\end{equation*}
+which, with \cref{eq:factored_ansatz-factored-scalar-derivatives}, results in
+\begin{align*}
+    \ket{D_\mu(x)} 
+    &= (\id - \dyad{\chi_x}{\chi_x}) \ket{\partial_\mu\chi_x} \\
+    &= 
+    \frac{\ket{\partial_\mu\phi_x}}{\sqrt{Z_x}} -\tfrac12(\partial_\mu\ln Z_x)\ket{\chi_x}
+    - \ket{\chi_x} \left(\frac{\braket{\chi_x}{\partial_\mu\phi_x}}{\sqrt{Z_x}} -\tfrac12(\partial_\mu\ln Z_x) \right)
+    \\
+    &= \frac{\ket{\partial_\mu\phi_x}-b_\mu(x)\ket{\phi_x}}{\sqrt{Z_x}}.
+\end{align*}
+The overlap appearing in  \cref{eq:factored_ansatz-factored-force-parallel-orthogonal} is then given by
+\begin{align*}
+    \braket{D_\mu(x)}{\eta_x} &= \frac{1}{\sqrt{Z_x}}
+    \left[\frac{1}{A_x} \bra{\partial_\mu \phi_x} \sum_{x'} H_{xx'} A_{x'} \ket{\chi_{x'}}
+    - b_\mu(x)^* \braket{\phi_x}{\eta_x}\right]   \\
+    &= \frac{1}{\sqrt{Z_x}} \left[ 
+    \sum_{x'} \frac{\psi_f(x')}{\psi_f(x)\,\sqrt{Z_{x}}} \mel{\partial_\mu \phi_x}{H_{xx'}}{\phi_{x'}}
+    - b_\mu(x)^* \sqrt{Z_x} \, E_\textrm{loc}(x)
+    \right] \\
+    &=L_\mu(x) - b_\mu(x)^*(E_\textrm{loc}(x) - E),
+\end{align*}
+where we have used \cref{eq:factored_ansatz-definition-eta-helper-state} directly in the first line and the definition of \cref{eq:factored_ansatz-factored-bosonic-local-force} in the last one. Together with \(\ell_\mu=\partial_\mu \ln \psi_f+b_\mu\), this recovers
+\cref{eq:factored_ansatz-factored-energy-gradient}.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\subsubsection{Collection of ``fun facts'' about SR}
+
+I don't think that this is particular important when shuting up and calculating so I did not take the time to rewrite output from Codex in my own words. 
+
+\paragraph{Sampling weights}
+Using that \(a_\mu(x)\) is purely imaginary, \(p(x)=|A_x|^2/\mathcal N\) and
+\(\partial_\mu\ln\mathcal N=2\Real\,\E_p[O_\mu]\) yields
+\begin{equation}
+    \frac{\partial_\mu p(x)}{p(x)}
+    = \partial_\mu\ln p(x)
+    = 2\Real\left[O_\mu(x)-\E_p[O_\mu]\right]
+    = 2\Real \Delta\ell_\mu(x). \label{eq:factored_ansatz-sr-weight}
+\end{equation}
+A purely orthogonal change in a single sector leaves its own unnormalized weight stationary to first order. Its probability can still change if other sectors change the total norm. If every sector changes purely orthogonally, all \(\partial_\mu p(x)\) vanish.
+
+\paragraph{Three contributions to the real metric}
+The energy-gradient derivation gives the logarithmic derivative of \(p(x)\). This gives a direct interpretation of the real part of \cref{eq:factored_ansatz-sr-result}. 
+Define \(r_\mu(x)=\partial_\mu\ln p(x)\) and \(v_\mu(x)=\Imag\ell_\mu(x)\). \Cref{eq:factored_ansatz-sr-weight} gives \(\Delta\ell_\mu=r_\mu/2+i\Delta v_\mu\), where \(\Delta v_\mu=v_\mu-\E_p[v_\mu]\). Multiplying out,
+\[
+ \Delta\ell_\mu^*\Delta\ell_\nu
+ =\tfrac14 r_\mu r_\nu+\Delta v_\mu\Delta v_\nu
+ +\tfrac i2(r_\mu\Delta v_\nu-\Delta v_\mu r_\nu).
+\]
+Taking the real part gives the metric used for real-parameter SR.
+\begin{equation}
+ \Real S_{\mu\nu}=
+ \underbrace{\tfrac14\E_p[r_\mu r_\nu]}_{\text{matter probabilities}}
+ +\underbrace{\E_p[\Delta v_\mu\Delta v_\nu]}_{\text{relative phase changes}}
+ +\underbrace{\E_p[\Real Q_{\mu\nu}]}_{\text{conditional bosonic states}} .
+ \label{eq:factored_ansatz-sr-metric}
+\end{equation}
+The first term is one quarter of the classical Fisher information of \(p\). The phase term combines the phase of \(A_x\) with the conditional phase connection \(a_\mu(x)\). Under \(\chi_x\mapsto e^{i\gamma_x}\chi_x\) and \(A_x\mapsto e^{-i\gamma_x}A_x\), the two shifts cancel in \(\ell_\mu\). Also \(D_\mu(x)\mapsto e^{i\gamma_x}D_\mu(x)\), leaving \(Q_{\mu\nu}(x)\) invariant.
+
+\paragraph{Two ways to move while all sampling probabilities stay fixed}
+\textbf{Relative phase.} Take \((\ket{x_1}+e^{i\theta}\ket{x_2})\otimes\ket{\chi}/\sqrt{2}\) with fixed \(\chi\). Then \(p(x_1)=p(x_2)=1/2\), \(D_\theta=0\), and \(\ell_\theta\) takes the values \(0,i\). Its mean is \(i/2\), so \(S_{\theta\theta}=1/4\).
+
+\textbf{Conditional state.} Take one configuration and \(\ket{\chi}=\cos\theta\ket{0}+\sin\theta\ket{1}\) with \(A_x=1\). Its derivative is orthogonal to \(\chi\) and has unit norm. Hence \(\ell_\theta=0\) and \(S_{\theta\theta}=Q_{\theta\theta}=1\). Both examples have zero classical Fisher information.
+
+\paragraph{What changes at a node?}
+Let \(\mathcal Z=\{x:\ket{\phi'_x}=0\}\). At a node,
+\[
+ \ket{\partial_\mu\phi'_x}=(\partial_\mu\psi_f(x))\ket{\phi_x}
+                         +\psi_f(x)\ket{\partial_\mu\phi_x}
+\]
+can be nonzero. Its contribution to \(\braket{\Psi}{\partial_\mu\Psi}\) vanishes, but its contribution to the tangent Gram matrix can survive. Add the following terms to the supported expressions for \(S\) and \(F\), respectively.
+\begin{align}
+ S^{\rm node}_{\mu\nu}
+ &=\mathcal{N}^{-1}\sum_{x\in\mathcal Z}\braket{\partial_\mu\phi'_x}{\partial_\nu\phi'_x},\notag\\
+ F^{\rm node}_\mu
+ &=\mathcal{N}^{-1}\sum_{x\in\mathcal Z}\sum_{x'}
+             \mel{\partial_\mu\phi'_x}{H_{xx'}}{\phi'_{x'}}.\label{eq:factored_ansatz-sr-nodesums}
+\end{align}
+For the full QGT, vanishing of every excluded tangent is necessary and sufficient for zero correction, since each diagonal entry is a sum of squared norms. The gradient requires only \(\Real F^{\rm node}_\mu=0\).
+
+For example, take \(\ket{\Psi}=(\ket{x_1}+\theta\ket{x_2})\otimes\ket{0}\) at \(\theta=0\). The sampled sector has zero tangent. The omitted sector contributes \(S_{\theta\theta}=1\), even for \(H=\id\), where the energy gradient vanishes.
+
+
 \end{document}
 
 % TODOS:

@@ -903,7 +903,7 @@ Inserting \cref{eq:factored_ansatz-factored-parallel-tangent} into \cref{eq:fact
     &\qquad + \Delta o_\mu(x)^*\Delta b_\nu(x)
     + \Delta b_\mu(x)^*\Delta o_\nu(x)] .
 \end{align}
-All the products in the expectation value are actually matrix products, over the shared index $i$. Write $\overline c_\mu = \sum_i p(x_i) c_\mu$ and absorb the factor $w(x)$ into the matrices, i.e.
+All the products in the expectation value are actually matrix products, over the shared index $i$. Write $\overline c_\mu = \sum_i w(x_i) c_\mu$ and absorb the factor $w(x)$ into the matrices, i.e.
 \begin{equation*}
     (\Delta\bm o)_{x\mu}
     =\sqrt{w(x)}(o_\mu(x)-\overline o_\mu),
@@ -956,11 +956,16 @@ Using $\Real(u^* v) = \Real((a-ib)(c+id)) = ac + bd$, for $u,v \in \mathbb C$ we
     \bm S = X_f^T X_f + X_b^T X_b + \Real \overline Q_{bb} + X_f^T X_b + X_b^T X_f .
     \label{eq:factored_ansatz-factored_ansatz-sr-matrix-decomposed-real-part}
 \end{equation}
-In general we have much more variational parameters than samples, i.e. $N_p >> N_s$, and we therefore would like to use MinSR to invert a matrix $\bm T$ that has dimension $2N_s \times 2N_s$ instead of the QGT's $N_p \times N_p$ \cite{chen2024}. One immediate problem arises from \cref{eq:factored_ansatz-factored_ansatz-sr-matrix-decomposed}, namely that minSR cannot be easily applied to $\bm Q$ because it cannot be written as a matrix product of terms that have dimension $N_p \times 2 N_s$ as all the other terms. Neglecting the imaginary parts in $X_f$ and $X_b$ results in a speed up of factor eight, whether that is justified or not is problem specific.\footnote{See for example \url{https://netket.readthedocs.io/en/stable/api/_generated/optim/netket.optimizer.qgt.QGTJacobianDense.html}.}
+In general we have much more variational parameters than samples, i.e. $N_p >> N_s$, and we therefore would like to use MinSR to invert a matrix $\bm T$ that has dimension $2N_s \times 2N_s$ instead of the QGT's $N_p \times N_p$ \cite{chen2024}. One immediate problem arises from \cref{eq:factored_ansatz-factored_ansatz-sr-matrix-decomposed}, namely that minSR cannot be easily applied to $\bm Q$ because it cannot be written as a matrix product of terms that have dimension $N_p \times 2 N_s$ as all the other terms. Neglecting the imaginary parts in $X_f$ and $X_b$ results roughly in a speed up of factor eight in the inversion of these matrices. Whether that is justified or not is problem specific.\footnote{See for example \url{https://netket.readthedocs.io/en/stable/api/_generated/optim/netket.optimizer.qgt.QGTJacobianDense.html}.}
 
 
 \paragraph{Separate variational parameters and Schur's complement}
-One possibility to circumvent that problem is to use completely separate variational parameters to parametrize the fermionic part $\psi_f(x)$ and the bosonic one $\phi_x$. This amounts to setting $\theta = (\theta_f, \theta_b)^T$ where $N_p = N^f_p + N^b_p$. The matrix $\Delta \bm o$ for example now has only non-zero entries in the first $N^f_p$ columns followed by $N^b_p$ rows of zeros and vice versa for $\Delta \bm b$. 
+One possibility to circumvent that problem is to use completely separate variational parameters to parametrize the fermionic part $\psi_f(x)$ and the bosonic one $\phi_x$. This amounts to setting $\theta = (\theta_f, \theta_b)^T$ where $N_p = N^f_p + N^b_p$. The matrix $\Delta \bm o$ for example now has only non-zero entries in the first $N^f_p$ columns followed by $N^b_p$ columns of zeros and vice versa for $\Delta \bm b$ and hence
+\[
+X_f\in\mathbb R^{2N_s\times N_p^f},
+\qquad
+X_b\in\mathbb R^{2N_s\times N_p^b}.
+\]
 Furthermore, we assume that the number of bosonic parameters is small enough to ensure that a matrix of dimension $N^b_p \times N^b_p$ is feasible to invert at every parameter update. This assumption is necessary when $\E_p[\bm Q(x)]$ has no low rank structure, as we will see below.
 
 The update for the seperated parameters reads 
@@ -1006,7 +1011,7 @@ which can be rearranged into $\eta \tilde f_b = \tilde G_{bb} \delta \theta_b$ b
 
 To facilitate the coming derivation, we will spend a few lines on a reformulation of the fermionic force $f_f$, using that we have separate sets of parameters. Due to this separation, $\partial_{f,\mu} \ket{\phi_x} = 0$ and therefore also $L_{f,\mu}=0$ (see \cref{eq:factored_ansatz-factored-bosonic-local-force}). The fermionic force thus reads (see \cref{eq:factored_ansatz-factored-energy-gradient})
 \begin{equation*}
-    f_{f} = -\partial_{f,\mu} E = 2 \Real \E_p \left[ 
+    f_{f} = -\partial_{f,\mu} E = -2 \Real \E_p \left[ 
         o_\mu(x)^*(E_\textrm{loc}(x) - E)
     \right].
 \end{equation*}
@@ -1032,31 +1037,31 @@ f_{f,\mu}
 =-2\Real
 \sum_i w_i o_\mu(x_i)^*\Delta e_i.
 \]
-We can also use a centered version of the log derivative $o_\mu$, since $\sum_i w_i\Delta e_i=0$ and therefore 
+We can also use a centered version of the log derivative $o_\mu$, since $\sum_i w_i \, \Delta e_i=0$ and therefore 
 \begin{align*}
-    f_{f,\mu} &=-2\Real \sum_i w_i \Delta o_\mu(x_i)^* \Delta\epsilon_i \\
+    f_{f,\mu} &=-2\Real \sum_i w_i \Delta o_\mu(x_i)^* \Delta e_i \\
     &= -2 \sum_i w_i \left[
-        \Real \Delta o_\mu(x_i)^* \Real \Delta\epsilon_i
-        + \Imag \Delta o_\mu(x_i)^* \Imag \Delta\epsilon_i,
+        \Real \Delta o_\mu(x_i) \Real \Delta e_i
+        + \Imag \Delta o_\mu(x_i) \Imag \Delta e_i,
     \right]
 \end{align*}
 where we have used that $\Real(a^*b)=\Real(a)\Real(b)+\Imag(a)\Imag(b)$. By introducing
 \begin{equation*}
     r=-2
     \left(
-    \sqrt{w_1}\operatorname{Re}\Delta\epsilon_1,
+    \sqrt{w_1}\operatorname{Re}\Delta e_1,
     \dots,
-    \sqrt{w_{N_s}}\operatorname{Re}\Delta\epsilon_{N_s},
-    \sqrt{w_1}\operatorname{Im}\Delta\epsilon_1,
+    \sqrt{w_{N_s}}\operatorname{Re}\Delta e_{N_s},
+    \sqrt{w_1}\operatorname{Im}\Delta e_1,
     \dots,
-    \sqrt{w_{N_s}}\operatorname{Im}\Delta\epsilon_{N_s}
+    \sqrt{w_{N_s}}\operatorname{Im}\Delta e_{N_s}
     \right)^T
 \end{equation*}
 analogously to \cref{eq:factored_ansatz-def-stacked-fermionic-bosonic-derivatives}, we can rewrite the fermionic force simply as
 \begin{equation}
     f_f = X^T_f r . \label{eq:factored_ansatz-fermionic-force-reformulation}
 \end{equation}
-This is of course only possible, if one is not neglecting the imaginary parts of $X_f$.
+This is of course only possible in general, if one is not neglecting the imaginary parts of $X_f$.
 
 We will now show, how to write the different inverses using only inversions of matrices that are either $N^b_p \times N^b_p$ or $2N_s \times 2N_s$.  Define $P=(\lambda \id + X_f X_f^T)^{-1}$ in sample space. Using its inverse, one can show that
 \begin{equation*}
@@ -1064,6 +1069,12 @@ We will now show, how to write the different inverses using only inversions of m
     \qquad
     \id - X_f X_f^T P = \lambda P,
 \end{equation*} 
+as well as
+\begin{equation*}
+    G_{bf}G_{ff}^{-1}X_f^T
+    =X_b^TX_fX_f^TP
+    =X_b^T(\id-\lambda P).
+\end{equation*}
 Inserting these identities together with the reformulated fermionic force into \cref{eq:factored_ansatz-schur-fermionic-part-general-form,eq:factored_ansatz-schur-bosonic-part-general-form} yields after some algebra
 \begin{align}
     \tilde f_b &= f_b - X_b^T (r - \lambda Pr), \\
@@ -1651,7 +1662,7 @@ where we have used \cref{eq:factored_ansatz-definition-eta-helper-state} directl
 \subsubsection{The general push-through identity for SR}
 \label{app:factored_ansatz-general-push-through-identity-for-sr}
 
-As already mentioned in \cref{subsubsec:factored_ansatz-the-quantum-geometric-tensor}, we cannot reformulate the force when neglecting the imaginary parts of the logarithmic derivatives contained in $X_f$. We show here, how we can determine the SR update by only inverting matrices in the space of samples and bosonic parameters in this case. This approach is a bit more general, because we do not make any assumption for the fermionic force. Define again $P=(\lambda \id + X_f X_f^T)^{-1}$ in sample space and remember that
+As already mentioned in \cref{subsubsec:factored_ansatz-the-quantum-geometric-tensor}, in general we cannot, reformulate the force when neglecting the imaginary parts of the logarithmic derivatives contained in $X_f$. We show here, how we can determine the SR update by only inverting matrices in the space of samples and bosonic parameters in this case. This approach is a bit more general, because we do not make any assumption for the fermionic force. Define again $P=(\lambda \id + X_f X_f^T)^{-1}$ in sample space and remember that
 \begin{equation*}
     G_{ff}^{-1} X_f^T = X_f^T P, 
     \qquad
@@ -1667,7 +1678,7 @@ Plugging everything into \cref{eq:factored_ansatz-schur-fermionic-part-general-f
 \begin{align}
     \tilde f_b &= f_b - X_b^T P X_f \, f_f, \\
     \tilde G_{bb} &= \lambda \id + \Real \overline Q_{bb} + \lambda X_b^T P X_b, \\
-    \delta \theta_f &= \frac{\eta}{\lambda} (1 - X_f^T P X_f)f_f
+    \delta \theta_f &= \frac{\eta}{\lambda} (\id - X_f^T P X_f)f_f
     - X_f^T P X_b \, \delta \theta_b .
 \end{align}
 This approach is more prone to numerical instabilities for very small diagonal shifts due to the explicit division by it. 

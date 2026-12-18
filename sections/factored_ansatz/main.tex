@@ -386,6 +386,15 @@ How the kernels $C_B(x,x')$ and $K_\id(x,x')$ can be computed was shown in the p
 In joint sampling, the local energy fluctuates both between electronic configurations and between phonon configurations at fixed \(s\). The contracted estimator \(E_{\mathrm{loc}}(x)\) is the exact average over the latter configurations. This removes the average within-\(s\) variance from each draw. The error of a Monte Carlo mean also depends on the autocorrelation of the sampled electronic configurations. (TODO: own words and understand thix)
 
 The same construction applies to any observable with known blocks \(B_{xx'}=\mel{x}{\hat B}{x'}\). The derivation above, already shows how one can compute the phonon number and electronic observables, that are diagonal in real space, such as the on-site interaction or density correlations such as $n_i n_j$.
+TODO: insert how this is given
+\[
+C_{\mathrm{max,loc}}(x)
+=
+n_1(x)n_j(x)
+\frac{\langle\phi_x|\phi_x\rangle}{Z_x}
+=
+n_1(x)n_j(x).
+\]
 
 \paragraph{Cavity-coupled XXZ}
 
@@ -418,65 +427,6 @@ Therefore, the local energy associated to this Hamiltonian reads
 \subsubsection{Implementation details}
 \label{subsubsec:factored_ansatz-implementation-details-energy}
 
-\paragraph{Network}
-\cref{eq:factored_ansatz-squeezing-definition}
-TODO: Write this in own words. 
-We want an unrestricted complex network output \(z\). Define
-\[
-z=-e^{i\vartheta}\sinh r.
-\]
-This can always be done for a complex number z. At \(z=0\), it gives \(q=0\), so there’s no need to evaluate the undefined phase.
-Then
-\[
-1+|z|^2=1+\sinh^2r=\cosh^2r,
-\]
-and therefore
-\[
-\boxed{
-q=\frac{z}{\sqrt{1+|z|^2}}
-}.
-\]
-This also gives us the useful identities
-\[
-1-|q|^2=\frac{1}{1+|z|^2},
-\qquad
-\sinh^2r=\frac{|q|^2}{1-|q|^2}.
-\]
-The advantage is that we avoid explicitly calculating the squeezing phase, which is undefined at \(z=0\).
-
-For differentiation, writing \(z=u+iv\) gives
-\[
-q=\frac{u+iv}{\sqrt{1+u^2+v^2}}.
-\]
-At the origin,
-\[
-\left.
-\frac{\partial(\operatorname{Re}q,\operatorname{Im}q)}
-{\partial(u,v)}
-\right|_{u=v=0}
-=
-\begin{pmatrix}
-1&0\\
-0&1
-\end{pmatrix}.
-\]
-Thus a model initialized without squeezing can learn a nonzero squeezing amplitude.
-Numerical stability
-There are two numerical issues to handle.
-- Squaring very large network outputs can overflow.
-- Floating-point rounding can produce \(|q|=1\), making the logarithm singular.
-For the first issue, introduce
-\[
-s=\max(1,|\operatorname{Re}z|,|\operatorname{Im}z|).
-\]
-Dividing the numerator and denominator by \(s\) gives
-\[
-q=
-\frac{z/s}
-{\sqrt{1/s^2+(\operatorname{Re}z/s)^2+
-(\operatorname{Im}z/s)^2}}.
-\]
-For the second issue, we multiply by a radius slightly smaller than one. This introduces a change of approximately \(1.8\times10^{-15}\) in float64.
 
 \paragraph{Tests}
 
@@ -779,7 +729,7 @@ E'(\theta)=
 In particular, $E'(0)=-t$, i.e. the hopping expectation vanishes but it still contributes to the gradient.
 
 At \(\theta=1\) its probabilities are $p(10)=1/3$ and  $p(01)=2/3.$
-A batch containing the configurations $(10),\;(01),\;(01)$ thus reproduces the exact probability distribution.
+A batch containing the configurations $(10),\;(01),\;(01)$ thus reproduces the exact probability distribution. We use many small analytical calculations in our tests. We explain them in the corresponding docstrings to prevent making this document even longer than it already is.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
@@ -870,6 +820,7 @@ where $\braket{\chi_x}{\chi_x}=1$ and $\braket{\chi_x}{D_\mu(x)} =0$.
 This tangent directly enters the energy gradient combined with the energy residual. Stochastic reconfiguration (SR) also requires the overlap of variational tangents, which can be split nicely into components we already know. We assume real variational coordinates throughout. 
 
 \subsubsection{Projected tangent and quantum geometric tensor}
+\label{subsubsec:factored_ansatz-the-quantum-geometric-tensor}
 We are as always in VMC forced to assume that
 \(\ket{\partial_\mu\phi'_x}=0\) whenever \(p(x)=0\).
 The correction when this assumption fails is given in \cref{eq:factored_ansatz-sr-nodesums} of the appendix.
@@ -983,17 +934,22 @@ and within Monte Carlo it is the uniform weight $1/N_s$.
 \end{equation}
 with $\Delta \bm o, \Delta \bm b: N_s \times N_p$ and $\bm Q: N_p \times N_p$. 
 Furthermore, stack the real and imaginary parts of the bosonic and fermionic derivatives, defining 
-\begin{equation*}
+\begin{equation}
     X_f = \begin{pmatrix}
         \Real \Delta \bm o \\
         \Imag \Delta \bm o
+    \end{pmatrix}
+    = \begin{pmatrix}
+        \Real \sqrt{w(x_1)} \Delta  o(x_1) \\
+        \vdots \\
+        \Imag \sqrt{w(x_{N_s})}\Delta  o(x_{N_s})
     \end{pmatrix},
     \qquad
     X_b = \begin{pmatrix}
         \Real \Delta \bm b \\
         \Imag \Delta \bm b
-    \end{pmatrix} ,
-\end{equation*}
+    \end{pmatrix} , \label{eq:factored_ansatz-def-stacked-fermionic-bosonic-derivatives}
+\end{equation} 
 which are now both $2N_s \times N_p$ real matrices.
 Using $\Real(u^* v) = \Real((a-ib)(c+id)) = ac + bd$, for $u,v \in \mathbb C$ we obtain
 \begin{equation}
@@ -1048,66 +1004,73 @@ which can be rearranged into $\eta \tilde f_b = \tilde G_{bb} \delta \theta_b$ b
 \end{equation}
 \Cref{eq:factored_ansatz-schur-fermionic-part-general-form,eq:factored_ansatz-schur-bosonic-part-general-form} combined with the subadditivity of the rank, i.e. $\rank(A+B) \leq \rank(A) + \rank(B)$ are the bearer of good and bad news alike. The bad news is that the condition that the number of bosonic parameters has to be ``small enough`` is indeed necessary, since we have to invert $\tilde G_{bb}$. The good news is, that $G_{ff}$ is the only other matrix we need to invert and for that, we can apply MinSR. Does that help, you ask? For Schur. We can therefore use a large network for the fermionic part of our ansatz! 
 
+To facilitate the coming derivation, we will spend a few lines on a reformulation of the fermionic force $f_f$, using that we have separate sets of parameters. Due to this separation, $\partial_{f,\mu} \ket{\phi_x} = 0$ and therefore also $L_{f,\mu}=0$ (see \cref{eq:factored_ansatz-factored-bosonic-local-force}). The fermionic force thus reads (see \cref{eq:factored_ansatz-factored-energy-gradient})
+\begin{equation*}
+    f_{f} = -\partial_{f,\mu} E = 2 \Real \E_p \left[ 
+        o_\mu(x)^*(E_\textrm{loc}(x) - E)
+    \right].
+\end{equation*}
+Introduce the shorthand
+\[
+e_i=E_{\mathrm{loc}}(x_i),
+\qquad
+\overline e=\sum_i w_i e_i,
+\qquad
+\Delta e_i= e_i-\overline e,
+\]
+with
+\[
+w_i \equiv w(x_i) =
+\begin{cases}
+1/N_s & \text{Monte Carlo sampling},\\
+p(x_i) & \text{exact enumeration},
+\end{cases}
+\]
+and we obtain
+\[
+f_{f,\mu}
+=-2\Real
+\sum_i w_i o_\mu(x_i)^*\Delta e_i.
+\]
+We can also use a centered version of the log derivative $o_\mu$, since $\sum_i w_i\Delta e_i=0$ and therefore 
+\begin{align*}
+    f_{f,\mu} &=-2\Real \sum_i w_i \Delta o_\mu(x_i)^* \Delta\epsilon_i \\
+    &= -2 \sum_i w_i \left[
+        \Real \Delta o_\mu(x_i)^* \Real \Delta\epsilon_i
+        + \Imag \Delta o_\mu(x_i)^* \Imag \Delta\epsilon_i,
+    \right]
+\end{align*}
+where we have used that $\Real(a^*b)=\Real(a)\Real(b)+\Imag(a)\Imag(b)$. By introducing
+\begin{equation*}
+    r=-2
+    \left(
+    \sqrt{w_1}\operatorname{Re}\Delta\epsilon_1,
+    \dots,
+    \sqrt{w_{N_s}}\operatorname{Re}\Delta\epsilon_{N_s},
+    \sqrt{w_1}\operatorname{Im}\Delta\epsilon_1,
+    \dots,
+    \sqrt{w_{N_s}}\operatorname{Im}\Delta\epsilon_{N_s}
+    \right)^T
+\end{equation*}
+analogously to \cref{eq:factored_ansatz-def-stacked-fermionic-bosonic-derivatives}, we can rewrite the fermionic force simply as
+\begin{equation}
+    f_f = X^T_f r . \label{eq:factored_ansatz-fermionic-force-reformulation}
+\end{equation}
+This is of course only possible, if one is not neglecting the imaginary parts of $X_f$.
+
 We will now show, how to write the different inverses using only inversions of matrices that are either $N^b_p \times N^b_p$ or $2N_s \times 2N_s$.  Define $P=(\lambda \id + X_f X_f^T)^{-1}$ in sample space. Using its inverse, one can show that
 \begin{equation*}
     G_{ff}^{-1} X_f^T = X_f^T P, 
     \qquad
     \id - X_f X_f^T P = \lambda P,
 \end{equation*} 
-which can be used to prove\footnote{See also the Woodbury matrix identity.}
-\begin{equation*}
-    G_{ff}^{-1} f_f = \frac{1}{\lambda} (\id - X_f^T P X_f) f_f,
-    \qquad
-    G_{bf} X_f^T P = X_b^T (\id - \lambda P) .
-\end{equation*}
-Plugging everything into \cref{eq:factored_ansatz-schur-fermionic-part-general-form,eq:factored_ansatz-schur-bosonic-part-general-form} finally gives
+Inserting these identities together with the reformulated fermionic force into \cref{eq:factored_ansatz-schur-fermionic-part-general-form,eq:factored_ansatz-schur-bosonic-part-general-form} yields after some algebra
 \begin{align}
-    \tilde f_b &= f_b - X_b^T P X_f \, f_f, \\
+    \tilde f_b &= f_b - X_b^T (r - \lambda Pr), \\
     \tilde G_{bb} &= \lambda \id + \Real \overline Q_{bb} + \lambda X_b^T P X_b, \\
-    \delta \theta_f &= \frac{\eta}{\lambda} (1 - X_f^T P X_f)f_f
-    - X_f^T P X_b \, \delta \theta_b .
+    \delta\theta_f &=X_f^T P \left(\eta r-X_b\delta\theta_b\right).
 \end{align}
-The shifted SR update requires a solve with \(\tilde G_{bb}\) in bosonic parameter space and solves with \(P^{-1}=\lambda I+X_fX_f^{\mathsf T}\) in sample space.
-
-
-
-
-% \subsubsection{The stochastic reconfiguration update}
-% \label{subsubsec:factored_ansatz-sr-update}
-
-
-
-
-% For a parameter-independent Hermitian Hamiltonian, let
-% \[
-%  \ket{R}=(H-E)\ket{\Psi'},\qquad
-%  F_\mu=\frac{\mel{\partial_\mu\Psi}{H-E}{\Psi}}{\mathcal{N}},
-%  \qquad \partial_\mu E=2\Real F_\mu .
-% \]
-% Since \(\braket{\Psi'}{R}=0\), \cref{eq:factored_ansatz-sr-projection} gives \(\braket{T_\mu}{R}=F_\mu\). The normalized imaginary-time step is
-% \begin{equation}
-%  \frac{e^{-\delta\tau H}\ket{\Psi'}}
-%       {\|e^{-\delta\tau H}\ket{\Psi'}\|}
-%  =
-%  \frac{(\id-\delta\tau H)\ket{\Psi'}}{1-\delta\tau E}
-%  +\mathcal O(\delta\tau^2)
-%  =\ket{\Psi'}-\delta\tau\ket{R}+\mathcal O(\delta\tau^2).
-%  \label{eq:factored_ansatz-sr-imaginary-time}
-% \end{equation} Choose a real parameter update that minimizes the squared distance
-% \begin{align*}
-%  \left\|\sum_\nu\delta\theta_\nu\ket{T_\nu}+\delta\tau\ket{R}\right\|^2
-%  &=\sum_{\mu,\nu}\delta\theta_\mu\,\Real S_{\mu\nu}\,\delta\theta_\nu
-%  +2\delta\tau\sum_\mu\delta\theta_\mu\,\Real F_\mu
-%  +\delta\tau^2\braket{R}{R}.
-% \end{align*}
-% Differentiating with respect to each real \(\delta\theta_\mu\) and dividing by two yields
-% \begin{equation}
-%  \boxed{\displaystyle
-%  \sum_\nu\Real S_{\mu\nu}\,\delta\theta_\nu
-%  =-\delta\tau\,\Real F_\mu=-\frac{\delta\tau}{2}\,\partial_\mu E .}
-%  \label{eq:factored_ansatz-sr-sr}
-% \end{equation}
-% A diagonal shift adds \(\lambda\delta_{\mu\nu}\) to \(\Real S_{\mu\nu}\), with \(\lambda>0\). If the optimizer uses the full negative energy gradient, the equivalent step size in this convention is \(\delta\tau/2\).
+The shifted SR update requires a solve with \(\tilde G_{bb}\) in bosonic parameter space and solves with \(P^{-1}=\lambda I+X_fX_f^{\mathsf T}\) in sample space. \Cref{app:factored_ansatz-general-push-through-identity-for-sr} shows how the derivation changes for a general fermionic force.
 
 
 \subsubsection{Implementation details}
@@ -1135,8 +1098,6 @@ Using \((\id-P_x)^2=\id-P_x\) at fixed \(x\) gives
 The second term subtracts \(b_\mu(x)^*b_\nu(x)\) at the same \(x\).
 
 \paragraph{Differentiate the bra and ket independently}
-
-
 
 Give the scalar identity kernel two independent copies \(L,R\) of the real parameters. Use the same matter configuration on both sides.
 \begin{equation}
@@ -1179,8 +1140,6 @@ If its output is \(d_\mu(x)=\ell_\mu(x)^*\), the first term of
 \cref{eq:factored_ansatz-sr-result} is
 \(\Real \E_p[\Delta d_\mu\,\Delta d_\nu^*]\).
 
-% \paragraph{Using the normalized kernel}
-% For \(C=C^{\vartheta,\theta}(x,x)\), \(\ln C=\ln K-\frac12\ln Z_x(\vartheta)-\frac12\ln Z_x(R)\). Each normalization term has zero mixed derivative, so \(Q\) is the same. The first ket derivative gives \(\partial_{\theta\mu}\ln C|_0=a_\mu\), which pairs with \(O_\mu=\partial_\mu\ln A_x\). Setting \(\vartheta=\theta\) first would turn \(C\) into the constant one.
 
 
 \subsubsection{Check with the two-site energy-gradient example}
@@ -1214,6 +1173,111 @@ weights gives \(5/18+1/6=4/9\) when both expectations use the
 empirical mean (divisor three). At \(\theta=0\), the metric is \(3/4\).
 With \(E'(0)=-t\), the unregularized update is
 \(\delta\theta=(2t/3)\,\delta\tau = (4t/3)\eta\).
+
+\paragraph{Codex test TODO read through and rewrite}
+
+\[
+|\Psi\rangle
+=
+\left(|10\rangle+2e^u|01\rangle\right)|a\rangle.
+\]
+Define
+\[
+r=2e^u,\qquad
+p=\frac{r^2}{1+r^2}.
+\]
+For \(g_0=0\), the local energies are
+\[
+E_{\mathrm{loc}}(10)
+=-\frac U4-tr+\omega a^2,
+\]
+and
+\[
+E_{\mathrm{loc}}(01)
+=-\frac U4-\frac tr+\omega a^2.
+\]
+Suppose the actual sampled batch contains a fraction
+\[
+\widehat p
+=
+\frac1{N_s}\sum_{i=1}^{N_s}x_{i,1}
+\]
+of configurations \((01)\).
+
+The sampled energy is then exactly
+\[
+\boxed{
+\widehat E
+=
+-\frac U4+\omega a^2
+-t\left[(1-\widehat p)r+\frac{\widehat p}{r}\right].
+}
+\]
+Sampled fermionic force
+Since
+\[
+o_u(x)=x_1,
+\]
+we obtain
+\[
+\begin{aligned}
+\widehat f_u
+&=-2\left(
+\overline{o_u E_{\mathrm{loc}}}
+-\overline{o_u}\,\overline{E_{\mathrm{loc}}}
+\right)\\
+&=-2\widehat p(1-\widehat p)
+\left[E_{\mathrm{loc}}(01)-E_{\mathrm{loc}}(10)\right]\\
+&=-2t\widehat p(1-\widehat p)
+\left(r-\frac1r\right).
+\end{aligned}
+\]
+The sampled QGT is
+\[
+\widehat S_{uu}=\widehat p(1-\widehat p).
+\]
+Consequently,
+\[
+\boxed{
+\delta u
+=
+-\eta
+\frac{2t\widehat p(1-\widehat p)(r-1/r)}
+{\widehat p(1-\widehat p)+\lambda}.
+}
+\]
+Sampled photon force
+The coherent state is the same in both matter sectors. Therefore,
+\[
+\widehat f_a=-2\omega a,\qquad
+\widehat S_{aa}=1,\qquad
+\widehat S_{ua}=0.
+\]
+The photon update is
+\[
+\boxed{
+\delta a=-\eta\frac{2\omega a}{1+\lambda}.
+}
+\]
+It is independent of the sampled frequencies.
+Statistical uncertainty
+Since the local energy takes only two values,
+\[
+\operatorname{Var}_{\widehat p}(E_{\mathrm{loc}})
+=
+\widehat p(1-\widehat p)
+t^2\left(r-\frac1r\right)^2.
+\]
+Thus,
+\[
+\boxed{
+\sigma_{\widehat E}
+=
+t\left|r-\frac1r\right|
+\sqrt{\frac{\widehat p(1-\widehat p)}{N_s}}. %netket biased version
+}
+\]
+These expressions allow us to test the stochastic update to floating-point accuracy, even though its input batch is random.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% 
 \begin{thebibliography}{9}
@@ -1584,6 +1648,31 @@ where we have used \cref{eq:factored_ansatz-definition-eta-helper-state} directl
 \cref{eq:factored_ansatz-factored-energy-gradient}.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsubsection{The general push-through identity for SR}
+\label{app:factored_ansatz-general-push-through-identity-for-sr}
+
+As already mentioned in \cref{subsubsec:factored_ansatz-the-quantum-geometric-tensor}, we cannot reformulate the force when neglecting the imaginary parts of the logarithmic derivatives contained in $X_f$. We show here, how we can determine the SR update by only inverting matrices in the space of samples and bosonic parameters in this case. This approach is a bit more general, because we do not make any assumption for the fermionic force. Define again $P=(\lambda \id + X_f X_f^T)^{-1}$ in sample space and remember that
+\begin{equation*}
+    G_{ff}^{-1} X_f^T = X_f^T P, 
+    \qquad
+    \id - X_f X_f^T P = \lambda P.
+\end{equation*} 
+This can be used to prove\footnote{See also the Woodbury matrix identity.}
+\begin{equation*}
+    G_{ff}^{-1} f_f = \frac{1}{\lambda} (\id - X_f^T P X_f) f_f,
+    \qquad
+    G_{bf} X_f^T P = X_b^T (\id - \lambda P) .
+\end{equation*}
+Plugging everything into \cref{eq:factored_ansatz-schur-fermionic-part-general-form,eq:factored_ansatz-schur-bosonic-part-general-form} finally gives
+\begin{align}
+    \tilde f_b &= f_b - X_b^T P X_f \, f_f, \\
+    \tilde G_{bb} &= \lambda \id + \Real \overline Q_{bb} + \lambda X_b^T P X_b, \\
+    \delta \theta_f &= \frac{\eta}{\lambda} (1 - X_f^T P X_f)f_f
+    - X_f^T P X_b \, \delta \theta_b .
+\end{align}
+This approach is more prone to numerical instabilities for very small diagonal shifts due to the explicit division by it. 
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \subsubsection{Collection of ``fun facts'' about SR}
 
@@ -1648,4 +1737,4 @@ For example, take \(\ket{\Psi}=(\ket{x_1}+\theta\ket{x_2})\otimes\ket{0}\) at \(
 % TODOS:
 % check what to move into appendix
 % add references where necessary, especially for quantum optics part
-
+% add note on usymmetric metropolis exchange step?
